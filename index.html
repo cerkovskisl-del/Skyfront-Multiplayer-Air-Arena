@@ -1,188 +1,4216 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Skyfront — Multiplayer Air Arena</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#79b9e8;font-family:Arial,Helvetica,sans-serif;color:#fff}
-#game{position:fixed;inset:0}canvas{display:block}
-.panel{background:rgba(7,19,34,.78);border:1px solid rgba(180,220,255,.25);border-radius:10px;backdrop-filter:blur(8px);box-shadow:0 8px 30px #0019}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,rgba(8,28,48,.85),rgba(17,70,94,.55));z-index:5}
-#start .card{width:min(390px,92vw);padding:28px}
-h1{margin:0 0 6px;font-size:30px;letter-spacing:2px}p{color:#c6d9e8;line-height:1.45;font-size:13px}
-label{display:block;margin:16px 0 6px;font-size:12px;color:#c5d9e8;text-transform:uppercase;letter-spacing:1px}
-input,select,button{width:100%;padding:12px;border-radius:7px;border:1px solid #54748b;background:#10283b;color:#fff;font-size:15px}
-button{margin-top:18px;background:#1e8cc5;border:0;font-weight:bold;cursor:pointer}button:hover{background:#35a7df}
-#hud{display:none;position:fixed;inset:0;pointer-events:none}
-#stats{position:absolute;left:16px;top:16px;width:210px;padding:13px;font-size:13px;line-height:1.8}
-#stats strong{font-size:20px;font-variant-numeric:tabular-nums}
-#health{height:8px;background:#493c40;border-radius:8px;overflow:hidden;margin-top:3px}#healthFill{height:100%;width:100%;background:#56d58b}
-#radar{position:absolute;right:16px;top:16px;width:150px;height:150px;border-radius:50%;background:rgba(3,20,29,.72);border:1px solid #8fb5c8;overflow:hidden}
-#radar:before,#radar:after{content:"";position:absolute;background:rgba(160,220,220,.25)}#radar:before{left:50%;top:0;width:1px;height:100%}#radar:after{top:50%;left:0;height:1px;width:100%}
-.dot{position:absolute;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%)}#radarPlayer{position:absolute;left:50%;top:50%;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:13px solid white;transform:translate(-50%,-50%)}
-#reticle{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.85);border-radius:50%}
-#reticle:before,#reticle:after{content:"";position:absolute;background:#fff}#reticle:before{width:46px;height:1px;left:-9px;top:14px}#reticle:after{height:46px;width:1px;top:-9px;left:14px}
-#hit{position:absolute;left:50%;top:50%;font-size:38px;color:#ffe36b;opacity:0;transform:translate(-50%,-50%)}#feed{position:absolute;left:16px;bottom:18px;font-size:12px;line-height:1.7;text-shadow:0 1px 3px #000}
-#scoreboard{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,92vw);padding:18px}
-#scoreboard h2{margin:0 0 12px;font-size:17px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:7px;border-bottom:1px solid #ffffff22}
-#help{position:absolute;bottom:15px;right:16px;text-align:right;font-size:11px;color:#e3edf5;text-shadow:0 1px 3px #000}
-#message{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-size:20px;font-weight:bold;text-shadow:0 2px 6px #000}
-#status{font-size:11px;color:#9dc8dc;margin-top:10px}
-@media(max-width:600px){#stats{width:165px;font-size:11px}#radar{width:110px;height:110px}#help{display:none}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SKIES OF VALOR // COMBINED ARMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --hud-green: #58ff7a;
+      --hud-amber: #ffbe3b;
+      --hud-orange: #ff6a1a;
+      --hud-red: #ff3b4e;
+      --hud-blue: #3ba4ff;
+      --hud-bg: rgba(9, 15, 22, 0.74);
+      --hud-border: rgba(88, 255, 122, 0.35);
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a121c;
+      font-family: var(--font-display);
+      color: #e8f4ec;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at center, transparent 58%, rgba(4, 9, 14, 0.6) 100%);
+    }
+
+    #damage-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background: radial-gradient(circle at center, transparent 40%, rgba(255, 30, 50, 0.62) 100%);
+      opacity: 0;
+      transition: opacity 0.1s ease-out;
+    }
+
+    /* ================= START / HANGAR OVERLAY ================= */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      background: linear-gradient(90deg, rgba(6, 11, 17, 0.88) 0%, rgba(6, 11, 17, 0.55) 45%, rgba(6, 11, 17, 0.15) 100%);
+      padding: 24px 4vw;
+    }
+
+    .hangar-panel {
+      width: 100%;
+      max-width: 490px;
+      background: rgba(11, 18, 26, 0.9);
+      border: 1px solid rgba(255, 190, 59, 0.42);
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(255, 190, 59, 0.05);
+      padding: 24px 28px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .hangar-panel::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--hud-red), var(--hud-amber), var(--hud-blue));
+    }
+
+    .game-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--hud-amber);
+      background: rgba(255, 190, 59, 0.12);
+      border: 1px solid rgba(255, 190, 59, 0.35);
+      padding: 3px 10px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ffffff;
+      line-height: 1.08;
+    }
+
+    .game-subtitle {
+      font-size: 13px;
+      color: #9cb0c4;
+      margin-top: 4px;
+      margin-bottom: 18px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #a9c0d4;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .callsign-input {
+      width: 100%;
+      background: rgba(6, 11, 17, 0.92);
+      border: 1px solid rgba(156, 176, 196, 0.35);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .callsign-input:focus {
+      border-color: var(--hud-amber);
+      box-shadow: 0 0 0 3px rgba(255, 190, 59, 0.18);
+    }
+
+    .team-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .team-btn {
+      cursor: pointer;
+      padding: 11px 10px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: rgba(16, 25, 36, 0.72);
+      color: #cfdbe6;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-align: center;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .team-btn span.sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    .team-btn.red.active {
+      border-color: var(--hud-red);
+      background: rgba(255, 59, 78, 0.2);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255, 59, 78, 0.28);
+    }
+
+    .team-btn.blue.active {
+      border-color: var(--hud-blue);
+      background: rgba(59, 164, 255, 0.2);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(59, 164, 255, 0.28);
+    }
+
+    .vehicle-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .vehicle-btn {
+      cursor: pointer;
+      padding: 10px 10px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: rgba(16, 25, 36, 0.72);
+      color: #cfdbe6;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-align: center;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .vehicle-btn span.sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    .vehicle-btn.active {
+      border-color: var(--hud-amber);
+      background: rgba(255, 190, 59, 0.18);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(255, 190, 59, 0.25);
+    }
+
+    .mode-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mode-btn {
+      cursor: pointer;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(12, 20, 30, 0.8);
+      color: #9cb0c4;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .mode-btn.active {
+      border-color: var(--hud-green);
+      color: var(--hud-green);
+      background: rgba(88, 255, 122, 0.12);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 12px;
+      background: rgba(6, 11, 17, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      font-size: 11px;
+      color: #b7c9d9;
+    }
+
+    .ctrl-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--hud-amber);
+    }
+
+    .takeoff-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #ffca4b 0%, #e59417 100%);
+      color: #12161c;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(229, 148, 23, 0.42);
+      transition: transform 0.15s, filter 0.15s;
+    }
+
+    .takeoff-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .db-status {
+      margin-top: 10px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #7e97ad;
+    }
+
+    .hangar-caption {
+      position: fixed;
+      bottom: 24px;
+      right: 32px;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .hangar-caption h2 {
+      font-size: 22px;
+      letter-spacing: 2px;
+      color: #fff;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+    }
+
+    .hangar-caption p {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--hud-amber);
+    }
+
+    /* ================= TACTICAL IN-GAME HUD ================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* Top-Left Telemetry */
+    #telemetry-panel {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      border-left: 3px solid var(--hud-green);
+      border-radius: 6px;
+      padding: 12px 15px;
+      min-width: 235px;
+      backdrop-filter: blur(5px);
+    }
+
+    .tele-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .tele-label {
+      font-size: 12px;
+      color: #8eb89b;
+      letter-spacing: 1px;
+    }
+
+    .tele-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--hud-green);
+      text-shadow: 0 0 8px rgba(88, 255, 122, 0.35);
+    }
+
+    .tele-val.wep {
+      color: var(--hud-orange);
+      text-shadow: 0 0 10px rgba(255, 106, 26, 0.55);
+    }
+
+    .tele-val.warn { color: var(--hud-amber); }
+    .tele-val.crit {
+      color: var(--hud-red);
+      animation: pulseWarn 0.5s infinite alternate;
+    }
+
+    @keyframes pulseWarn {
+      from { opacity: 1; }
+      to { opacity: 0.4; }
+    }
+
+    .bar-wrap {
+      margin-top: 7px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #b8d8c2;
+      margin-bottom: 3px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--hud-green);
+      transition: width 0.12s ease-out, background-color 0.2s;
+    }
+
+    /* Top-Center Mode Pills */
+    #top-bar {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .top-pills-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Capture Points A / B / C Bar */
+    #capture-bar {
+      display: flex;
+      gap: 14px;
+      background: var(--hud-bg);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 5px 14px;
+      backdrop-filter: blur(5px);
+      pointer-events: none;
+    }
+
+    .cap-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cap-diamond {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #9cb0c4;
+      color: #fff;
+      font-size: 12px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      transition: all 0.25s;
+    }
+
+    .cap-diamond.red {
+      border-color: var(--hud-red);
+      background: rgba(255, 59, 78, 0.35);
+      box-shadow: 0 0 10px rgba(255, 59, 78, 0.5);
+    }
+
+    .cap-diamond.blue {
+      border-color: var(--hud-blue);
+      background: rgba(59, 164, 255, 0.35);
+      box-shadow: 0 0 10px rgba(59, 164, 255, 0.5);
+    }
+
+    .hud-pill {
+      background: var(--hud-bg);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #d6e6dc;
+      cursor: pointer;
+      transition: all 0.15s;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-pill:hover {
+      border-color: var(--hud-amber);
+      color: #fff;
+    }
+
+    .hud-pill.active {
+      border-color: var(--hud-green);
+      color: var(--hud-green);
+      background: rgba(88, 255, 122, 0.14);
+    }
+
+    /* Top-Right Mini Radar */
+    #radar-panel {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      border-radius: 8px;
+      padding: 8px;
+      backdrop-filter: blur(5px);
+    }
+
+    #radar-canvas {
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      border: 1px solid rgba(88, 255, 122, 0.45);
+      background: radial-gradient(circle, rgba(16, 38, 26, 0.88) 0%, rgba(6, 15, 12, 0.96) 100%);
+    }
+
+    #heading-readout {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--hud-green);
+      margin-top: 5px;
+      letter-spacing: 1px;
+    }
+
+    /* Center Gunsight, Pitch Ladder, Lead Pipper & Reticles */
+    #center-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #pitch-ladder {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 240px;
+      height: 240px;
+      transform: translate(-50%, -50%);
+      opacity: 0.55;
+    }
+
+    #boresight {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+    }
+
+    #mouse-aim-ring {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border: 2px dashed rgba(255, 255, 255, 0.72);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+
+    /* Lead Aiming Indicator & Target Lock Diamond */
+    #target-box {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border: 2px solid var(--hud-red);
+      transform: translate(-50%, -50%);
+      display: none;
+      pointer-events: none;
+    }
+
+    #target-box-label {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--hud-red);
+      text-shadow: 0 1px 4px #000;
+    }
+
+    #missile-lock-diamond {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border: 2px solid var(--hud-amber);
+      transform: translate(-50%, -50%) rotate(45deg);
+      display: none;
+      transition: border-color 0.1s;
+    }
+
+    #missile-lock-diamond.locked {
+      border-color: var(--hud-red);
+      box-shadow: 0 0 12px rgba(255, 59, 78, 0.8);
+    }
+
+    #lead-pipper {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--hud-amber);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      box-shadow: 0 0 8px rgba(255, 190, 59, 0.6);
+    }
+
+    #lead-pipper::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      background: var(--hud-amber);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Hit Marker X */
+    #hit-marker {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 36px;
+      height: 36px;
+      transform: translate(-50%, -50%) scale(0.8);
+      opacity: 0;
+      transition: opacity 0.08s ease-out, transform 0.08s ease-out;
+    }
+
+    #hit-marker.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+
+    /* Tactical Flight Warning */
+    #flight-warning {
+      position: absolute;
+      top: 26%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--hud-red);
+      background: rgba(20, 4, 8, 0.82);
+      border: 1px solid var(--hud-red);
+      padding: 6px 18px;
+      border-radius: 4px;
+      display: none;
+      animation: pulseWarn 0.35s infinite alternate;
+    }
+
+    /* Tactical Score/Combat Popups */
+    #combat-banner {
+      position: absolute;
+      top: 66%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--hud-amber);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    /* Bottom-Left Kill Feed */
+    #kill-feed {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-width: 380px;
+    }
+
+    .kill-entry {
+      background: rgba(8, 13, 19, 0.8);
+      border-left: 3px solid var(--hud-amber);
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #e2edf5;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .tag-red { color: var(--hud-red); font-weight: 700; }
+    .tag-blue { color: var(--hud-blue); font-weight: 700; }
+    .tag-ai { color: var(--hud-amber); font-weight: 700; }
+
+    /* Bottom-Right Ordnance & Controls */
+    #ordnance-panel {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: var(--hud-bg);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #b4cbbd;
+      text-align: right;
+      line-height: 1.6;
+      backdrop-filter: blur(4px);
+    }
+
+    .missile-ready {
+      color: var(--hud-green);
+      font-weight: 700;
+    }
+    .missile-reloading {
+      color: var(--hud-amber);
+    }
+
+    /* Tank Gunner Sniper Optics Overlay */
+    #sniper-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 8;
+      background: radial-gradient(circle at center, transparent 36%, rgba(4, 8, 12, 0.94) 68%);
+    }
+
+    #sniper-svg {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 440px;
+      height: 440px;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Tank Hull/Turret Compass Icon in Telemetry */
+    #tank-compass-wrap {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Destroyed / Respawn Overlay */
+    #respawn-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 5, 8, 0.58);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      backdrop-filter: blur(3px);
+    }
+
+    .destroyed-card {
+      background: rgba(15, 18, 24, 0.94);
+      border: 1px solid var(--hud-red);
+      border-radius: 10px;
+      padding: 26px 38px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85);
+    }
+
+    .destroyed-title {
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--hud-red);
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .destroyed-reason {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: #cbd6e2;
+      margin-bottom: 20px;
+    }
+
+    .respawn-btn {
+      padding: 12px 28px;
+      background: var(--hud-red);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+
+    .respawn-btn:hover {
+      filter: brightness(1.15);
+    }
+
+    /* Tab Scoreboard Overlay */
+    #scoreboard-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 11, 17, 0.75);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .scoreboard-box {
+      width: 100%;
+      max-width: 780px;
+      background: rgba(12, 18, 26, 0.95);
+      border: 1px solid rgba(255, 190, 59, 0.45);
+      border-radius: 10px;
+      padding: 20px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .sb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sb-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--hud-amber);
+    }
+
+    .sb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .sb-table th {
+      text-align: left;
+      padding: 8px 10px;
+      color: #8ba3b8;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-weight: 400;
+    }
+
+    .sb-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .sb-row-me {
+      background: rgba(255, 190, 59, 0.14);
+    }
+
+    @media (max-width: 768px) {
+      #start-screen { justify-content: center; background: rgba(6, 11, 17, 0.82); }
+      .hangar-caption { display: none; }
+      .controls-grid { grid-template-columns: 1fr; }
+      #radar-canvas { width: 112px; height: 112px; }
+      #telemetry-panel { min-width: 175px; padding: 8px 11px; }
+      .tele-val { font-size: 15px; }
+    }
+  </style>
 </head>
 <body>
-<div id="game"></div>
-<div id="start"><div class="card panel">
-<h1>SKYFRONT</h1><p>Multiplayer arcade air arena. Fly, evade and tag rival aircraft with harmless energy bolts.</p>
-<label for="nick">Callsign</label><input id="nick" maxlength="16" placeholder="Pilot" value="Pilot">
-<label for="team">Choose squad</label><select id="team"><option value="blue">Blue squad</option><option value="red">Red squad</option></select>
-<button id="takeoff">TAKE OFF</button><div id="status">Connecting to arena when you take off…</div>
-<p style="font-size:11px">Controls: W/S pitch · A/D roll · Q/E yaw · Shift/Ctrl speed · Space energy tag · V cockpit · R respawn · Tab scoreboard</p>
-</div></div>
-<div id="hud">
- <div id="stats" class="panel">AIRSPEED <strong id="speed">0</strong> km/h<br>ALTITUDE <strong id="alt">0</strong> m<br>THROTTLE <strong id="throttle">55</strong>%<br>HEALTH <div id="health"><div id="healthFill"></div></div><div id="scoreline">Tags 0 · Falls 0</div></div>
- <div id="radar"><div id="radarPlayer"></div></div><div id="reticle"></div><div id="hit">✕</div>
- <div id="feed"></div><div id="message"></div>
- <div id="scoreboard" class="panel"><h2>ONLINE SQUADRON</h2><table><thead><tr><th>Pilot</th><th>Squad</th><th>Tags</th><th>Falls</th></tr></thead><tbody id="scoreRows"></tbody></table></div>
- <div id="help">W/S Pitch · A/D Roll · Q/E Yaw<br>Shift/Ctrl Throttle · Space Tag · V Cockpit · R Respawn · Tab Board</div>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-(() => {
-"use strict";
-// Firebase Realtime Database endpoint supplied for this project.
-const DATABASE_URL = "https://viss-d2f83-default-rtdb.europe-west1.firebasedatabase.app/";
-// RTDB can be initialized with the database URL. Your database security rules must
-// permit the intended access; do not make a public production database writable.
-let db=null, playerRef=null, playersRef=null, eventsRef=null, connected=false;
-const $=id=>document.getElementById(id);
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x82c4ef); scene.fog=new THREE.Fog(0x82c4ef,900,5200);
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,9000);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-$("game").appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9efff,0x596b42,1.05));
-const sun=new THREE.DirectionalLight(0xfff1d0,1.35);sun.position.set(-500,900,300);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-900;sun.shadow.camera.right=900;sun.shadow.camera.top=900;sun.shadow.camera.bottom=-900;scene.add(sun);
-const groundMat=new THREE.MeshStandardMaterial({color:0x687d48,roughness:1});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-4;ground.receiveShadow=true;scene.add(ground);
-const runway=new THREE.Mesh(new THREE.PlaneGeometry(65,950),new THREE.MeshStandardMaterial({color:0x555b5d,roughness:1}));runway.rotation.x=-Math.PI/2;runway.position.set(0,-2.8,-250);scene.add(runway);
-for(let z=-700;z<220;z+=65){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(2,27),new THREE.MeshBasicMaterial({color:0xe9e5d1}));stripe.rotation.x=-Math.PI/2;stripe.position.set(0,-2.6,z);scene.add(stripe)}
-// Low-poly terrain ridges and lakes.
-for(let i=0;i<95;i++){let x=(Math.random()-.5)*7000,z=(Math.random()-.5)*7000;if(Math.abs(x)<160&&z>-900&&z<400)continue;
- const h=35+Math.random()*180,r=55+Math.random()*170;const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,5),new THREE.MeshStandardMaterial({color:[0x657b52,0x77815a,0x817c61,0x65715b][i%4],flatShading:true}));m.position.set(x,h/2-3,z);m.rotation.y=Math.random()*6.2;m.castShadow=true;m.receiveShadow=true;scene.add(m)}
-for(let i=0;i<8;i++){const lake=new THREE.Mesh(new THREE.CircleGeometry(80+Math.random()*110,9),new THREE.MeshStandardMaterial({color:0x428eae,roughness:.35,metalness:.1}));lake.rotation.x=-Math.PI/2;lake.position.set((Math.random()-.5)*3500,-2.7,(Math.random()-.5)*3500);scene.add(lake)}
-// Puffy, stylized cloud clusters.
-for(let i=0;i<75;i++){const cloud=new THREE.Group();const n=4+Math.floor(Math.random()*5);for(let j=0;j<n;j++){const s=25+Math.random()*45;const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(s,1),new THREE.MeshStandardMaterial({color:0xf4f8fa,flatShading:true,roughness:1}));puff.position.set((Math.random()-.5)*100,(Math.random()-.5)*25,(Math.random()-.5)*60);cloud.add(puff)}cloud.position.set((Math.random()-.5)*5500,350+Math.random()*750,(Math.random()-.5)*5500);scene.add(cloud)}
-function makePlane(color){
- const root=new THREE.Group(),body=new THREE.Group();root.add(body);
- const mat=new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.55,flatShading:true});
- const dark=new THREE.MeshStandardMaterial({color:0x273b4a,metalness:.4,roughness:.4});
- function mesh(geo,material,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;body.add(o);return o}
- // Nose points toward local -Z.
- mesh(new THREE.CylinderGeometry(.42,.72,7.8,8),mat,0,0,-.2,Math.PI/2,0,0);
- mesh(new THREE.ConeGeometry(.43,1.8,8),dark,0,0,-4.8,Math.PI/2,0,0);
- mesh(new THREE.BoxGeometry(12,.18,2.1),mat,0,-.05,-.4);
- mesh(new THREE.BoxGeometry(3.2,.16,2.2),mat,0,.03,3.3);
- mesh(new THREE.BoxGeometry(.2,1.45,1.8),mat,0,.65,3.3);
- mesh(new THREE.BoxGeometry(1.2,.12,1.6),dark,0,.1,-3.3);
- const canopy=mesh(new THREE.SphereGeometry(.85,8,6),new THREE.MeshStandardMaterial({color:0x79c4d9,transparent:true,opacity:.75,roughness:.2}),0,.75,-1.2);canopy.scale.set(.85,.55,1.6);
- // Squad-colored wing bands.
- for(const side of [-1,1]){const band=mesh(new THREE.BoxGeometry(1.2,.2,2.18),new THREE.MeshStandardMaterial({color:0xffffff}),side*3.8,.08,-.4);band.material.color.set(color)}
- const prop=new THREE.Group();prop.position.set(0,0,-5.7);body.add(prop);
- const bladeMat=new THREE.MeshStandardMaterial({color:0x182b38,metalness:.35});
- for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.22,2.6,.12),bladeMat);b.rotation.z=i*Math.PI/3;prop.add(b)}
- const hub=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshStandardMaterial({color:0xc9d2d7,metalness:.7}));prop.add(hub);
- root.userData={body,prop,canopy};return root;
-}
-const player={id:null,name:"Pilot",team:"blue",mesh:null,pos:new THREE.Vector3(0,100,0),vel:new THREE.Vector3(0,0,-90),rot:new THREE.Euler(0,0,0,"YXZ"),health:100,throttle:.55,tags:0,falls:0,alive:true};
-const others=new Map(),keys={},bolts=[],particles=[];let lastShot=0,lastSync=0,lastPoll=0,cockpit=false,scoreOpen=false,mouseAim=false;
-const teamColor=t=>t==="red"?0xe05a55:0x4c9fe8;
-function addExplosion(pos,color=0xffa34d,count=24){for(let i=0;i<count;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5+Math.random()*2,0),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));m.position.copy(pos);scene.add(m);particles.push({mesh:m,vel:new THREE.Vector3((Math.random()-.5)*65,Math.random()*55,(Math.random()-.5)*65),life:.8+Math.random()*.7})}}
-function addBolt(owner,pos,dir,team){const m=new THREE.Mesh(new THREE.SphereGeometry(1.2,6,5),new THREE.MeshBasicMaterial({color:teamColor(team)}));m.position.copy(pos);scene.add(m);bolts.push({mesh:m,vel:dir.clone().multiplyScalar(330),life:2.4,owner,team})}
-function makeOther(data){const obj={data,mesh:makePlane(teamColor(data.team)),targetPos:new THREE.Vector3(data.x||0,data.y||100,data.z||0),targetRot:new THREE.Euler(data.rx||0,data.ry||0,data.rz||0,"YXZ"),health:data.health||100};scene.add(obj.mesh);return obj}
-function updateOther(id,data){if(id===player.id)return;let o=others.get(id);if(!o){o=makeOther(data);others.set(id,o)}o.data=data;o.targetPos.set(data.x||0,data.y||100,data.z||0);o.targetRot.set(data.rx||0,data.ry||0,data.rz||0);o.health=data.health??100;if(o.mesh.userData.body.children[0]){}}
-function removeOther(id){const o=others.get(id);if(o){scene.remove(o.mesh);others.delete(id)}}
-function setFeed(msg){const f=$("feed");f.innerHTML=(msg+"<br>"+f.innerHTML).split("<br>").slice(0,5).join("<br>")}
-function hitFlash(){const h=$("hit");h.style.opacity="1";setTimeout(()=>h.style.opacity="0",180)}
-async function setupFirebase(){
- try{
-  if(!firebase.apps.length)firebase.initializeApp({databaseURL:DATABASE_URL});
-  db=firebase.database();connected=true;$("status").textContent="Arena database ready.";
-  db.ref(".info/connected").on("value",s=>{connected=!!s.val();$("status").textContent=connected?"Connected to arena.":"Reconnecting…"});
- }catch(e){connected=false;$("status").textContent="Offline mode — Firebase setup/rules need attention."}
-}
-async function joinOnline(){
- if(!db)await setupFirebase();
- if(!db){setFeed("Offline flight — multiplayer unavailable.");return}
- try{
-  playerRef=db.ref("players").push();player.id=playerRef.key;
-  playersRef=db.ref("players");eventsRef=db.ref("events");
-  await playerRef.set(playerData());playerRef.onDisconnect().remove();
-  playersRef.on("child_added",s=>{if(s.key!==player.id)updateOther(s.key,s.val())});
-  playersRef.on("child_changed",s=>updateOther(s.key,s.val()));
-  playersRef.on("child_removed",s=>removeOther(s.key));
-  eventsRef.limitToLast(40).on("child_added",s=>{const e=s.val();if(e&&e.to===player.id&&e.from!==player.id)applyHit(e)});
- }catch(e){setFeed("Multiplayer connection failed; flying locally.");console.warn(e)}
-}
-function playerData(){return {name:player.name,team:player.team,x:player.pos.x,y:player.pos.y,z:player.pos.z,rx:player.rot.x,ry:player.rot.y,rz:player.rot.z,health:player.health,tags:player.tags,falls:player.falls,alive:player.alive,updated:Date.now()}}
-function sync(){if(playerRef&&connected&&player.alive)playerRef.update(playerData()).catch(()=>{})}
-function applyHit(e){if(!player.alive)return;player.health=Math.max(0,player.health-(e.damage||12));hitFlash();if(player.health<=0)destroyPlayer(e.name||"Rival")}
-function destroyPlayer(by){if(!player.alive)return;player.alive=false;addExplosion(player.pos,0xff783f,40);player.falls++;setFeed(by+" tagged you down.");$("message").textContent="AIRCRAFT DISABLED — PRESS R TO RESPAWN";if(playerRef)playerRef.update({health:0,alive:false,falls:player.falls})}
-function respawn(){if(player.alive)return;player.pos.set((Math.random()-.5)*160,130+Math.random()*70,0);player.vel.set(0,0,-90);player.rot.set(0,0,0);player.health=100;player.throttle=.55;player.alive=true;$("message").textContent="";if(playerRef)playerRef.update(playerData())}
-function sendTag(targetId){if(!db||!eventsRef)return;eventsRef.push({from:player.id,to:targetId,name:player.name,damage:16,time:Date.now()})}
-function fire(){const now=performance.now();if(now-lastShot<150||!player.alive)return;lastShot=now;const forward=new THREE.Vector3(0,0,-1).applyEuler(player.rot);const p=player.pos.clone().add(forward.clone().multiplyScalar(7));addBolt(player.id,p,forward,player.team);addBolt(player.id,p.clone().add(new THREE.Vector3(2,0,0).applyEuler(player.rot)),forward,player.team);beep()}
-let audioCtx=null;function beep(){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="triangle";o.frequency.setValueAtTime(520,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(180,audioCtx.currentTime+.09);g.gain.setValueAtTime(.035,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.1);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.1)}catch(e){}}
-function startGame(){player.name=$("nick").value.trim().slice(0,16)||"Pilot";player.team=$("team").value;player.mesh=makePlane(teamColor(player.team));scene.add(player.mesh);$("start").style.display="none";$("hud").style.display="block";setupFirebase().then(joinOnline)}
-$("takeoff").addEventListener("click",startGame);
-addEventListener("keydown",e=>{keys[e.code]=true;if(["Space","Tab","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.code==="KeyV")cockpit=!cockpit;if(e.code==="KeyR")respawn();if(e.code==="Tab"){$("scoreboard").style.display="block";scoreOpen=true;refreshScore()}});
-addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="Tab"){$("scoreboard").style.display="none";scoreOpen=false}});
-addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
-addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function refreshScore(){const all=[{...playerData(),id:player.id},...Array.from(others.entries()).map(([id,o])=>({...o.data,id}))];$("scoreRows").innerHTML=all.sort((a,b)=>(b.tags||0)-(a.tags||0)).map(p=>`<tr><td>${escapeHtml(p.name||"Pilot")}</td><td style="color:${p.team==="red"?"#ff8b82":"#80caff"}">${p.team||"?"}</td><td>${p.tags||0}</td><td>${p.falls||0}</td></tr>`).join("")}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-const clock=new THREE.Clock();
-function update(dt){
- if(player.mesh&&player.alive){
-  if(keys.ShiftLeft||keys.ShiftRight)player.throttle=Math.min(1,player.throttle+dt*.22);if(keys.ControlLeft||keys.ControlRight)player.throttle=Math.max(.15,player.throttle-dt*.22);
-  const pitch=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
-  const roll=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);
-  const yaw=(keys.KeyQ?1:0)-(keys.KeyE?1:0);
-  player.rot.x+=pitch*dt*.85;player.rot.z+=roll*dt*.95;player.rot.y+=yaw*dt*.62;
-  player.rot.z*=Math.pow(.985,dt*60);player.rot.x=THREE.MathUtils.clamp(player.rot.x,-1.15,1.15);
-  const speed=65+player.throttle*185;
-  const forward=new THREE.Vector3(0,0,-1).applyEuler(player.rot);
-  const lift=Math.max(0,(speed-55)*.32);
-  player.vel.copy(forward.multiplyScalar(speed));player.vel.y+=lift-24;
-  player.pos.addScaledVector(player.vel,dt);
-  if(player.pos.y<1){player.pos.y=1;destroyPlayer("Ground");}
-  player.mesh.position.copy(player.pos);player.mesh.rotation.copy(player.rot);player.mesh.userData.prop.rotation.z+=dt*speed*.18;
-  // Smoke particles at critical health.
-  if(player.health<40&&Math.random()<.25){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.5,5,4),new THREE.MeshBasicMaterial({color:0x555b60,transparent:true,opacity:.4}));puff.position.copy(player.pos).add(new THREE.Vector3(0,2,4).applyEuler(player.rot));scene.add(puff);particles.push({mesh:puff,vel:new THREE.Vector3(0,7,0),life:1.2})}
-  if(keys.Space)fire();
-  if(performance.now()-lastSync>100){lastSync=performance.now();sync()}
- }
- for(const o of others.values()){o.mesh.position.lerp(o.targetPos,Math.min(1,dt*7));o.mesh.rotation.x=THREE.MathUtils.lerp(o.mesh.rotation.x,o.targetRot.x,dt*6);o.mesh.rotation.y=THREE.MathUtils.lerp(o.mesh.rotation.y,o.targetRot.y,dt*6);o.mesh.rotation.z=THREE.MathUtils.lerp(o.mesh.rotation.z,o.targetRot.z,dt*6);o.mesh.userData.prop.rotation.z+=dt*14}
- for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.mesh.position.addScaledVector(b.vel,dt);b.life-=dt;let remove=b.life<=0;
-  if(!remove&&b.owner===player.id){for(const [id,o] of others){if(o.data.team===player.team||o.data.alive===false)continue;if(b.mesh.position.distanceTo(o.mesh.position)<10){remove=true;addExplosion(b.mesh.position,teamColor(player.team),7);sendTag(id);player.tags++;$("scoreline").textContent=`Tags ${player.tags} · Falls ${player.falls}`;hitFlash();setFeed("Tagged "+(o.data.name||"Rival"));break}}}
-  if(!remove&&b.owner!==player.id&&b.mesh.position.distanceTo(player.pos)<9){remove=true;applyHit({damage:12,name:"Rival"})}
-  if(remove){scene.remove(b.mesh);bolts.splice(i,1)}
- }
- for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.mesh.position.addScaledVector(p.vel,dt);p.vel.multiplyScalar(.97);p.life-=dt;p.mesh.material.opacity=Math.max(0,p.life);if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
- const speed=player.vel.length();$("speed").textContent=Math.round(speed*3.6);$("alt").textContent=Math.max(0,Math.round(player.pos.y));$("throttle").textContent=Math.round(player.throttle*100);$("healthFill").style.width=player.health+"%";$("healthFill").style.background=player.health<40?"#ed705d":"#56d58b";
- // Radar: rotate relative positions into player's heading.
- const radar=$("radar");radar.querySelectorAll(".dot").forEach(n=>n.remove());for(const o of others.values()){const d=o.mesh.position.clone().sub(player.pos);const ang=-player.rot.y;const rx=d.x*Math.cos(ang)-d.z*Math.sin(ang),rz=d.x*Math.sin(ang)+d.z*Math.cos(ang);const dot=document.createElement("i");dot.className="dot";dot.style.left=(75+THREE.MathUtils.clamp(rx/12,-65,65))+"px";dot.style.top=(75+THREE.MathUtils.clamp(rz/12,-65,65))+"px";dot.style.background=o.data.team===player.team?"#45baff":"#ff5b56";radar.appendChild(dot)}
- // Smooth chase camera or cockpit.
- const forward=new THREE.Vector3(0,0,-1).applyEuler(player.rot);
- if(cockpit){camera.position.copy(player.pos).add(new THREE.Vector3(0,2.4,0).applyEuler(player.rot));camera.lookAt(camera.position.clone().add(forward.clone().multiplyScalar(100)));player.mesh.userData.canopy.visible=false}
- else{player.mesh.userData.canopy.visible=true;const desired=player.pos.clone().add(new THREE.Vector3(0,9,25).applyEuler(player.rot));camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.pos.clone().add(forward.multiplyScalar(35)))}
-}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}animate();
-addEventListener("beforeunload",()=>{if(playerRef)playerRef.remove()});
-})();
-</script>
+
+  <canvas id="game-canvas"></canvas>
+  <div id="vignette"></div>
+  <div id="damage-flash"></div>
+
+  <!-- START SCREEN / INTERACTIVE 3D HANGAR -->
+  <div id="start-screen">
+    <div class="hangar-panel">
+      <div class="game-badge">COMBINED ARMS // AIR & GROUND WARFARE</div>
+      <h1 class="game-title">SKIES OF VALOR</h1>
+      <p class="game-subtitle">Deploy in Fighter Aircraft or Main Battle Tanks for total sector control.</p>
+
+      <div class="form-group">
+        <label class="form-label" for="nickname-input">Commander Callsign</label>
+        <input type="text" id="nickname-input" class="callsign-input" maxlength="16" placeholder="e.g. IronViper_01" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Select Squadron / Division</label>
+        <div class="team-selector">
+          <div class="team-btn red active" data-team="red" id="btn-team-red">
+            <span>RED FALCONS</span>
+            <span class="sub">CRIMSON CORPS</span>
+          </div>
+          <div class="team-btn blue" data-team="blue" id="btn-team-blue">
+            <span>BLUE EAGLES</span>
+            <span class="sub">COBALT DIVISION</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Select Combat Vehicle</label>
+        <div class="vehicle-selector">
+          <div class="vehicle-btn active" data-vehicle="plane" id="btn-veh-plane">
+            <span>FIGHTER AIRCRAFT</span>
+            <span class="sub">AIR SUPERIORITY</span>
+          </div>
+          <div class="vehicle-btn" data-vehicle="tank" id="btn-veh-tank">
+            <span>MAIN BATTLE TANK</span>
+            <span class="sub">HEAVY ARMOR</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" id="plane-mode-group">
+        <label class="form-label">Flight Control Mode</label>
+        <div class="mode-selector">
+          <div class="mode-btn active" data-mode="mouse" id="btn-mode-mouse">MOUSE-AIM INSTRUCTOR</div>
+          <div class="mode-btn" data-mode="keyboard" id="btn-mode-kb">DIRECT KEYBOARD</div>
+        </div>
+      </div>
+
+      <div class="controls-grid" id="hangar-controls-grid">
+        <div class="ctrl-item"><span>Pitch / Roll</span> <span class="kbd">W/S & A/D</span></div>
+        <div class="ctrl-item"><span>Rudder Yaw</span> <span class="kbd">Q / E</span></div>
+        <div class="ctrl-item"><span>Throttle / WEP</span> <span class="kbd">SHIFT / CTRL</span></div>
+        <div class="ctrl-item"><span>20mm Cannons</span> <span class="kbd">SPACE / LMB</span></div>
+        <div class="ctrl-item"><span>A2A / A2G Missile</span> <span class="kbd">M / RMB</span></div>
+        <div class="ctrl-item"><span>Cockpit / Free-Look</span> <span class="kbd">V / C</span></div>
+      </div>
+
+      <button class="takeoff-btn" id="btn-takeoff">TAKE OFF</button>
+      <div class="db-status" id="db-status">Connecting to Firebase Tactical Network...</div>
+    </div>
+
+    <div class="hangar-caption">
+      <h2 id="hangar-aircraft-title">P-51D CRIMSON INTERCEPTOR</h2>
+      <p id="hangar-aircraft-sub">ARMAMENT: 4x 20MM CANNONS + 2x AGM/AIM HEATSEEKERS</p>
+    </div>
+  </div>
+
+  <!-- TANK GUNNER SNIPER OPTICS -->
+  <div id="sniper-overlay">
+    <svg id="sniper-svg" viewBox="0 0 400 400">
+      <circle cx="200" cy="200" r="185" fill="none" stroke="#58ff7a" stroke-width="1.5" stroke-opacity="0.7"/>
+      <line x1="15" y1="200" x2="180" y2="200" stroke="#58ff7a" stroke-width="1.5"/>
+      <line x1="220" y1="200" x2="385" y2="200" stroke="#58ff7a" stroke-width="1.5"/>
+      <line x1="200" y1="15" x2="200" y2="180" stroke="#58ff7a" stroke-width="1.5"/>
+      <line x1="200" y1="220" x2="200" y2="385" stroke="#58ff7a" stroke-width="1.5"/>
+      <!-- Mil-dot stadia drop lines -->
+      <line x1="185" y1="230" x2="215" y2="230" stroke="#58ff7a" stroke-width="1.5"/>
+      <text x="222" y="234" fill="#58ff7a" font-family="monospace" font-size="11">400m</text>
+      <line x1="188" y1="265" x2="212" y2="265" stroke="#58ff7a" stroke-width="1.5"/>
+      <text x="222" y="269" fill="#58ff7a" font-family="monospace" font-size="11">800m</text>
+      <line x1="191" y1="305" x2="209" y2="305" stroke="#58ff7a" stroke-width="1.5"/>
+      <text x="222" y="309" fill="#58ff7a" font-family="monospace" font-size="11">1200m</text>
+      <polygon points="200,196 195,205 205,205" fill="#ffbe3b"/>
+    </svg>
+  </div>
+
+  <!-- IN-GAME TACTICAL HUD -->
+  <div id="hud">
+    <!-- Top-Left Telemetry -->
+    <div id="telemetry-panel">
+      <div class="tele-row">
+        <span class="tele-label" id="hud-label-1">IAS</span>
+        <span class="tele-val" id="hud-speed">430 km/h</span>
+      </div>
+      <div class="tele-row">
+        <span class="tele-label" id="hud-label-2">ALT</span>
+        <span class="tele-val" id="hud-alt">450 m</span>
+      </div>
+      <div class="tele-row">
+        <span class="tele-label" id="hud-label-3">THR</span>
+        <span class="tele-val" id="hud-thr">80%</span>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-header">
+          <span id="hud-bar1-label">ENGINE TEMP</span>
+          <span id="hud-temp-text">78°C</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="hud-temp-bar" style="width: 35%; background: #3ba4ff;"></div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-header">
+          <span id="hud-bar2-label">AIRFRAME INTEGRITY</span>
+          <span id="hud-hp-text">100%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="hud-hp-bar"></div>
+        </div>
+      </div>
+
+      <!-- Tank Hull vs Turret Orientation Widget -->
+      <div id="tank-compass-wrap">
+        <span style="font-family: var(--font-mono); font-size: 10px; color: #8eb89b;">HULL / TURRET</span>
+        <svg id="tank-orientation-svg" width="44" height="44" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="20" fill="rgba(0,0,0,0.4)" stroke="rgba(88,255,122,0.3)" stroke-width="1"/>
+          <g id="tank-hull-icon" transform="translate(22,22)">
+            <rect x="-7" y="-11" width="14" height="22" rx="2" fill="none" stroke="#58ff7a" stroke-width="1.5"/>
+            <line x1="0" y1="-11" x2="0" y2="-15" stroke="#58ff7a" stroke-width="1.5"/>
+          </g>
+          <g id="tank-turret-icon" transform="translate(22,22)">
+            <circle cx="0" cy="0" r="5" fill="#ffbe3b"/>
+            <line x1="0" y1="0" x2="0" y2="-17" stroke="#ffbe3b" stroke-width="2.2"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Top-Center Mode Toggles & Capture Points -->
+    <div id="top-bar">
+      <div class="top-pills-row">
+        <button class="hud-pill" id="pill-camera" title="Toggle View (V)">VIEW: CHASE [V]</button>
+        <button class="hud-pill active" id="pill-mouse" title="Toggle Mouse-Aim Instructor (F)">MOUSE-AIM: ON [F]</button>
+        <button class="hud-pill" id="pill-sound" title="Toggle Engine & Weapon Audio">AUDIO: ON</button>
+      </div>
+      <div id="capture-bar">
+        <div class="cap-badge"><div class="cap-diamond" id="cap-icon-A">A</div><span id="cap-pct-A">NEUTRAL</span></div>
+        <div class="cap-badge"><div class="cap-diamond" id="cap-icon-B">B</div><span id="cap-pct-B">NEUTRAL</span></div>
+        <div class="cap-badge"><div class="cap-diamond" id="cap-icon-C">C</div><span id="cap-pct-C">NEUTRAL</span></div>
+      </div>
+    </div>
+
+    <!-- Top-Right Mini Radar -->
+    <div id="radar-panel">
+      <canvas id="radar-canvas" width="156" height="156"></canvas>
+      <div id="heading-readout">HDG 000° N</div>
+    </div>
+
+    <!-- Center Crosshair, Pitch Ladder, Lead Pipper & Lock Reticle -->
+    <div id="center-hud">
+      <!-- Virtual Pitch Ladder SVG -->
+      <svg id="pitch-ladder" viewBox="0 0 240 240">
+        <line x1="50" y1="120" x2="95" y2="120" stroke="#58ff7a" stroke-width="1.5"/>
+        <line x1="145" y1="120" x2="190" y2="120" stroke="#58ff7a" stroke-width="1.5"/>
+        <line x1="75" y1="80" x2="100" y2="80" stroke="#58ff7a" stroke-width="1" stroke-dasharray="4 3"/>
+        <line x1="140" y1="80" x2="165" y2="80" stroke="#58ff7a" stroke-width="1" stroke-dasharray="4 3"/>
+        <line x1="75" y1="160" x2="100" y2="160" stroke="#58ff7a" stroke-width="1" stroke-dasharray="4 3"/>
+        <line x1="140" y1="160" x2="165" y2="160" stroke="#58ff7a" stroke-width="1" stroke-dasharray="4 3"/>
+      </svg>
+
+      <!-- Target Box & Missile Lock Diamond -->
+      <div id="target-box"><div id="target-box-label">BANDIT 450m</div></div>
+      <div id="missile-lock-diamond"></div>
+      <div id="lead-pipper"></div>
+
+      <!-- Mouse Aim Cursor Ring -->
+      <div id="mouse-aim-ring"></div>
+
+      <!-- Boresight Reticle -->
+      <svg id="boresight" viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="19" fill="none" stroke="#58ff7a" stroke-width="1.5" stroke-opacity="0.85"/>
+        <line x1="30" y1="3" x2="30" y2="13" stroke="#58ff7a" stroke-width="1.5"/>
+        <line x1="30" y1="47" x2="30" y2="57" stroke="#58ff7a" stroke-width="1.5"/>
+        <line x1="3" y1="30" x2="13" y2="30" stroke="#58ff7a" stroke-width="1.5"/>
+        <line x1="47" y1="30" x2="57" y2="30" stroke="#58ff7a" stroke-width="1.5"/>
+        <circle cx="30" cy="30" r="2.2" fill="#58ff7a"/>
+      </svg>
+
+      <!-- Hit Marker X -->
+      <svg id="hit-marker" viewBox="0 0 40 40">
+        <line x1="6" y1="6" x2="15" y2="15" stroke="#ff3b4e" stroke-width="3" stroke-linecap="round"/>
+        <line x1="34" y1="6" x2="25" y2="15" stroke="#ff3b4e" stroke-width="3" stroke-linecap="round"/>
+        <line x1="6" y1="34" x2="15" y2="25" stroke="#ff3b4e" stroke-width="3" stroke-linecap="round"/>
+        <line x1="34" y1="34" x2="25" y2="25" stroke="#ff3b4e" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+
+      <div id="flight-warning">PULL UP // TERRAIN</div>
+      <div id="combat-banner">TARGET DESTROYED +100</div>
+    </div>
+
+    <!-- Bottom-Left Kill Feed -->
+    <div id="kill-feed"></div>
+
+    <!-- Bottom-Right Ordnance & Quick Controls -->
+    <div id="ordnance-panel">
+      <div id="hud-ordnance-line1">AIM-9 SEEKER [M / RMB]: <span id="hud-missile-status" class="missile-ready">READY</span></div>
+      <div id="hud-ordnance-line2" style="color: #8ba3b8; margin-top: 2px;">
+        [C] Free-Look &nbsp;|&nbsp; [TAB] Scoreboard &nbsp;|&nbsp; [SHIFT] WEP
+      </div>
+    </div>
+
+    <!-- Destroyed / Respawn Banner -->
+    <div id="respawn-overlay">
+      <div class="destroyed-card">
+        <div class="destroyed-title" id="destroyed-title">AIRCRAFT DESTROYED</div>
+        <div class="destroyed-reason" id="destroyed-reason">Shot down in combat</div>
+        <div style="margin-bottom: 16px;">
+          <div class="form-label" style="margin-bottom: 6px;">SELECT REDEPLOYMENT VEHICLE</div>
+          <div class="vehicle-selector" style="max-width: 340px; margin: 0 auto;">
+            <div class="vehicle-btn active" data-respawn-veh="plane" id="respawn-veh-plane">
+              <span>FIGHTER PLANE</span>
+              <span class="sub">AIR SPAWN</span>
+            </div>
+            <div class="vehicle-btn" data-respawn-veh="tank" id="respawn-veh-tank">
+              <span>BATTLE TANK</span>
+              <span class="sub">GROUND SPAWN</span>
+            </div>
+          </div>
+        </div>
+        <button class="respawn-btn" id="btn-respawn">REDEPLOY [R]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB SCOREBOARD OVERLAY -->
+  <div id="scoreboard-overlay">
+    <div class="scoreboard-box">
+      <div class="sb-header">
+        <span class="sb-title">COMBINED ARMS SECTOR ROSTER</span>
+        <span style="font-family: var(--font-mono); font-size: 12px; color: #9cb0c4;" id="sb-player-count">0 UNITS ONLINE</span>
+      </div>
+      <table class="sb-table">
+        <thead>
+          <tr>
+            <th>SQUADRON</th>
+            <th>CLASS</th>
+            <th>COMMANDER</th>
+            <th>KILLS</th>
+            <th>DEATHS</th>
+            <th>SCORE</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody id="sb-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. FIREBASE REALTIME DATABASE CONNECTION
+      // =========================================================================
+      const FIREBASE_CONFIG = {
+        databaseURL: "https://viss-d2f83-default-rtdb.europe-west1.firebasedatabase.app/"
+      };
+
+      let db = null;
+      let playersRef = null;
+      let eventsRef = null;
+      let myPlayerRef = null;
+
+      try {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        db = firebase.database();
+        playersRef = db.ref('players');
+        eventsRef = db.ref('events');
+
+        db.ref('.info/connected').on('value', (snap) => {
+          const statusEl = document.getElementById('db-status');
+          if (snap.val() === true) {
+            statusEl.textContent = "● TACTICAL DATALINK ONLINE (EUROPE-WEST1)";
+            statusEl.style.color = "#58ff7a";
+          } else {
+            statusEl.textContent = "○ RECONNECTING TO DATALINK...";
+            statusEl.style.color = "#ffbe3b";
+          }
+        });
+      } catch (err) {
+        console.warn("Firebase init error:", err);
+        document.getElementById('db-status').textContent = "OFFLINE SECTOR MODE (AI + LOCAL)";
+      }
+
+      // =========================================================================
+      // 2. WEB AUDIO API SYNTHESIZER (ENGINE, CANNONS, MISSILES, LOCK, EXPLOSIONS)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.engineOsc1 = null;
+          this.engineOsc2 = null;
+          this.engineFilter = null;
+          this.engineGain = null;
+          this.initialized = false;
+          this.lastLockBeep = 0;
+        }
+
+        init() {
+          if (this.initialized) return;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+
+            this.engineOsc1 = this.ctx.createOscillator();
+            this.engineOsc2 = this.ctx.createOscillator();
+            this.engineFilter = this.ctx.createBiquadFilter();
+            this.engineGain = this.ctx.createGain();
+
+            this.engineOsc1.type = 'sawtooth';
+            this.engineOsc2.type = 'triangle';
+            this.engineOsc1.frequency.value = 52;
+            this.engineOsc2.frequency.value = 104;
+
+            this.engineFilter.type = 'lowpass';
+            this.engineFilter.frequency.value = 230;
+
+            this.engineGain.gain.value = 0.035;
+
+            this.engineOsc1.connect(this.engineFilter);
+            this.engineOsc2.connect(this.engineFilter);
+            this.engineFilter.connect(this.engineGain);
+            this.engineGain.connect(this.ctx.destination);
+
+            this.engineOsc1.start();
+            this.engineOsc2.start();
+            this.initialized = true;
+          } catch (e) {
+            console.warn("Web Audio unavailable:", e);
+          }
+        }
+
+        updateEngine(throttle, speed, isAlive) {
+          if (!this.initialized || !this.ctx) return;
+          if (!this.enabled || !isAlive) {
+            this.engineGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.1);
+            return;
+          }
+          const isWep = throttle > 1.0;
+          const baseFreq = 42 + throttle * 54 + (speed * 0.08);
+          this.engineOsc1.frequency.setTargetAtTime(baseFreq, this.ctx.currentTime, 0.08);
+          this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.01, this.ctx.currentTime, 0.08);
+          this.engineFilter.frequency.setTargetAtTime(isWep ? 420 : 240, this.ctx.currentTime, 0.1);
+          this.engineGain.gain.setTargetAtTime(isWep ? 0.075 : (0.032 + throttle * 0.032), this.ctx.currentTime, 0.08);
+        }
+
+        playGunshot() {
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(175 + Math.random() * 30, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.07);
+
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+
+        playMissileLaunch() {
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const dur = 0.65;
+          const bufferSize = this.ctx.sampleRate * dur;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(900, now);
+          filter.frequency.exponentialRampToValueAtTime(280, now + dur);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        }
+
+        playLockTone(locked) {
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const nowMs = performance.now();
+          const interval = locked ? 140 : 420;
+          if (nowMs - this.lastLockBeep < interval) return;
+          this.lastLockBeep = nowMs;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(locked ? 1680 : 960, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
+
+        playHitMarker() {
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1500, now);
+          osc.frequency.exponentialRampToValueAtTime(2200, now + 0.045);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        }
+
+        playExplosion() {
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const duration = 0.95;
+          const bufferSize = this.ctx.sampleRate * duration;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.3));
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(460, now);
+          filter.frequency.exponentialRampToValueAtTime(55, now + duration);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.38, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        }
+
+        playTankCannon() {
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Sub-bass punch
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+          oscGain.gain.setValueAtTime(0.55, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+
+          // Explosive blast crack
+          const dur = 0.75;
+          const bufferSize = this.ctx.sampleRate * dur;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.16));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(850, now);
+          filter.frequency.exponentialRampToValueAtTime(90, now + dur);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================================
+      // 3. GAME STATE & CONFIGURATION (COMBINED ARMS: AIR + GROUND)
+      // =========================================================================
+      const WORLD_SIZE = 7000;
+      const MAX_ALTITUDE = 1800;
+      const FLIGHT_JOIN_TIME = Date.now();
+
+      const localPlayer = {
+        id: 'cmdr_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36),
+        nickname: 'Commander',
+        team: 'red',
+        vehicleType: 'plane', // 'plane' or 'tank'
+        inGame: false,
+        alive: false,
+        health: 100,
+        maxHealth: 100,
+        kills: 0,
+        deaths: 0,
+        score: 0,
+        pos: new THREE.Vector3(0, 380, 1100),
+        quat: new THREE.Quaternion(),
+        // Plane state
+        speed: 120,
+        minSpeed: 52,
+        maxSpeed: 215,
+        throttle: 0.78,
+        engineTemp: 75,
+        overheated: false,
+        angVel: new THREE.Vector3(0, 0, 0),
+        lastFireTime: 0,
+        missileCooldown: 0,
+        lockProgress: 0,
+        lockedTargetId: null,
+        // Tank state
+        tankHeading: 0,
+        tankSpeed: 0,
+        turretYaw: 0,     // Relative to hull (radians)
+        barrelPitch: 0.04, // Elevation (radians)
+        cannonReload: 0,
+        cannonReloadMax: 2.6,
+        smokeCharges: 2,
+        smokeCooldown: 0,
+        smokeActiveTimer: 0,
+        recoilOffset: 0,
+        lastCoaxTime: 0,
+        // Shared timers
+        lastSyncTime: 0,
+        lastDamageAttacker: null,
+        smokeTimer: 0,
+        contrailTimer: 0,
+        screenShake: 0
+      };
+
+      const settings = {
+        cockpitView: false, // Also acts as Sniper Optics in Tank
+        mouseAim: true
+      };
+
+      const input = {
+        keys: {},
+        mouseX: 0,
+        mouseY: 0,
+        mouseDown: false,
+        rightMouseDown: false
+      };
+
+      const remotePlayers = new Map(); // id -> { data, planeObj, tankObj, targetPos, targetQuat, targetTurretYaw, smokeTimer }
+      const aiDrones = []; // AI Fighter Squadrons
+      const aiTanks = [];  // AI Main Battle Tank Battalions
+      const bullets = [];  // 20mm & Coaxial MG tracers
+      const shells = [];   // High-velocity ballistic Tank Cannon Shells
+      const missiles = []; // Heat-seeking / A2G Missiles
+      const particles = [];
+      const processedEvents = new Set();
+
+      // =========================================================================
+      // 4. THREE.JS SCENE, SHARED MATHEMATICAL TERRAIN, AIRFIELD & CAPTURE ZONES
+      // =========================================================================
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x6fb2eb);
+      scene.fog = new THREE.FogExp2(0x8bc4f0, 0.00024);
+
+      const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.4, 7500);
+
+      // Lighting & Sun Glare
+      const hemiLight = new THREE.HemisphereLight(0xe4f3ff, 0x3b5432, 0.92);
+      hemiLight.position.set(0, 1200, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff3d6, 1.3);
+      dirLight.position.set(1100, 1600, 800);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 200;
+      dirLight.shadow.camera.far = 4000;
+      const shadowExtent = 1600;
+      dirLight.shadow.camera.left = -shadowExtent;
+      dirLight.shadow.camera.right = shadowExtent;
+      dirLight.shadow.camera.top = shadowExtent;
+      dirLight.shadow.camera.bottom = -shadowExtent;
+      scene.add(dirLight);
+
+      // Sun Corona Sprite in Sky
+      function createSunCorona() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+        grad.addColorStop(0, 'rgba(255, 252, 230, 1)');
+        grad.addColorStop(0.25, 'rgba(255, 235, 175, 0.65)');
+        grad.addColorStop(1, 'rgba(255, 220, 150, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false }));
+        sprite.position.set(2200, 3200, 1600);
+        sprite.scale.set(950, 950, 1);
+        scene.add(sprite);
+      }
+      createSunCorona();
+
+      // Shared Mathematical Terrain Height Function (Used by Terrain Mesh, Tanks, Shells, Cameras)
+      const mountainColliders = [
+        { x: -1650, z: -1650, r: 420, h: 490 },
+        { x: -1150, z: -1950, r: 320, h: 370 },
+        { x: 1600, z: -1550, r: 440, h: 520 },
+        { x: 1950, z: -980, r: 350, h: 400 },
+        { x: -1900, z: 520, r: 390, h: 450 },
+        { x: 1850, z: 1600, r: 430, h: 495 },
+        { x: 520, z: -2200, r: 340, h: 390 },
+        { x: -520, z: 2150, r: 360, h: 410 },
+        { x: 2200, z: 180, r: 370, h: 430 },
+        { x: -2250, z: -500, r: 400, h: 465 }
+      ];
+
+      function getTerrainHeight(x, z) {
+        // Keep central airfield & tank battle corridor relatively flat
+        const distFromCenter = Math.sqrt(x * x + z * z);
+        const flatMask = THREE.MathUtils.smoothstep(distFromCenter, 360, 900);
+
+        // Gentle rolling hills across the valley
+        const hills = (
+          Math.sin(x * 0.0022) * Math.cos(z * 0.0022) * 28 +
+          Math.sin(x * 0.0055 + 1.1) * Math.sin(z * 0.0048) * 11
+        ) * flatMask;
+
+        let h = Math.max(0, hills);
+
+        // Add major mountain ridges
+        for (let i = 0; i < mountainColliders.length; i++) {
+          const m = mountainColliders[i];
+          const dx = x - m.x;
+          const dz = z - m.z;
+          const dist = Math.sqrt(dx * dx + dz * dz);
+          if (dist < m.r) {
+            const coneH = m.h * Math.pow(1 - dist / m.r, 1.15);
+            if (coneH > h) h = coneH;
+          }
+        }
+        return h;
+      }
+
+      // Compute terrain surface normal for realistic tank slope tilting
+      function getTerrainNormal(x, z) {
+        const eps = 2.5;
+        const hL = getTerrainHeight(x - eps, z);
+        const hR = getTerrainHeight(x + eps, z);
+        const hD = getTerrainHeight(x, z - eps);
+        const hU = getTerrainHeight(x, z + eps);
+        return new THREE.Vector3(hL - hR, 2 * eps, hD - hU).normalize();
+      }
+
+      // Procedural Ground Texture
+      function createGroundTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#3f5e36';
+        ctx.fillRect(0, 0, 512, 512);
+
+        const tones = ['#4b703f', '#35522c', '#5c6d3d', '#4f5e3a', '#655c40', '#3e633a'];
+        for (let i = 0; i < 240; i++) {
+          ctx.fillStyle = tones[i % tones.length];
+          const w = 18 + Math.random() * 64;
+          const h = 18 + Math.random() * 64;
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, w, h);
+        }
+
+        // Dirt tactical road tracks
+        ctx.strokeStyle = 'rgba(138, 126, 98, 0.32)';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 512; i += 128) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(36, 36);
+        return tex;
+      }
+
+      // Build Undulating Terrain Mesh aligned to getTerrainHeight(x, z)
+      const groundGeo = new THREE.PlaneGeometry(WORLD_SIZE * 2, WORLD_SIZE * 2, 160, 160);
+      groundGeo.rotateX(-Math.PI / 2);
+      const posAttr = groundGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        posAttr.setY(i, getTerrainHeight(vx, vz));
+      }
+      groundGeo.computeVertexNormals();
+
+      const ground = new THREE.Mesh(
+        groundGeo,
+        new THREE.MeshLambertMaterial({ map: createGroundTexture(), flatShading: true })
+      );
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Detailed Central Airfield (Runway, Control Tower, Hangars)
+      function buildAirfield() {
+        const airfield = new THREE.Group();
+
+        const runway = new THREE.Mesh(
+          new THREE.PlaneGeometry(60, 740),
+          new THREE.MeshLambertMaterial({ color: 0x24282c })
+        );
+        runway.rotation.x = -Math.PI / 2;
+        runway.position.y = 0.25;
+        runway.receiveShadow = true;
+        airfield.add(runway);
+
+        const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf0f0f0 });
+        for (let z = -340; z <= 340; z += 36) {
+          const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 17), stripeMat);
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.position.set(0, 0.35, z);
+          airfield.add(stripe);
+        }
+
+        // Hangars
+        const hangarMat = new THREE.MeshLambertMaterial({ color: 0x56606b });
+        const roofMat = new THREE.MeshLambertMaterial({ color: 0x3b424a });
+        [-140, 0, 140].forEach(zPos => {
+          const hangar = new THREE.Mesh(new THREE.BoxGeometry(32, 14, 46), hangarMat);
+          hangar.position.set(62, 7, zPos);
+          hangar.castShadow = true;
+          hangar.receiveShadow = true;
+          airfield.add(hangar);
+
+          const roof = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 46, 10, 1, false, 0, Math.PI), roofMat);
+          roof.rotation.z = Math.PI / 2;
+          roof.rotation.y = Math.PI / 2;
+          roof.position.set(62, 14, zPos);
+          airfield.add(roof);
+        });
+
+        // Control Tower
+        const towerBase = new THREE.Mesh(new THREE.BoxGeometry(14, 34, 14), new THREE.MeshLambertMaterial({ color: 0xd6cfc2 }));
+        towerBase.position.set(-58, 17, -40);
+        towerBase.castShadow = true;
+        airfield.add(towerBase);
+
+        const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(10, 8, 7, 8), new THREE.MeshPhongMaterial({ color: 0x4ca8e0 }));
+        towerCab.position.set(-58, 37, -40);
+        airfield.add(towerCab);
+
+        scene.add(airfield);
+      }
+      buildAirfield();
+
+      // Capture Zones (A, B, C) & Battlefield Cover Bunkers/Rocks
+      const captureZones = [
+        { id: 'A', x: -460, z: 0, radius: 75, owner: 'neutral', progress: 0, ringMesh: null, beaconMesh: null },
+        { id: 'B', x: 0, z: 0, radius: 75, owner: 'neutral', progress: 0, ringMesh: null, beaconMesh: null },
+        { id: 'C', x: 460, z: 0, radius: 75, owner: 'neutral', progress: 0, ringMesh: null, beaconMesh: null }
+      ];
+
+      function buildCaptureZonesAndCover() {
+        captureZones.forEach(zone => {
+          const y = getTerrainHeight(zone.x, zone.z);
+
+          // Glowing perimeter ring
+          const ringGeo = new THREE.RingGeometry(zone.radius - 2.5, zone.radius, 36);
+          ringGeo.rotateX(-Math.PI / 2);
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.position.set(zone.x, y + 0.6, zone.z);
+          scene.add(ringMesh);
+          zone.ringMesh = ringMesh;
+
+          // Vertical Light Pillar Beacon
+          const beaconGeo = new THREE.CylinderGeometry(2.2, 2.2, 140, 12, 1, true);
+          const beaconMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+          const beaconMesh = new THREE.Mesh(beaconGeo, beaconMat);
+          beaconMesh.position.set(zone.x, y + 70, zone.z);
+          scene.add(beaconMesh);
+          zone.beaconMesh = beaconMesh;
+        });
+
+        // Tank Battle Cover Rocks & Concrete Tank Traps across the valley
+        const coverMat = new THREE.MeshLambertMaterial({ color: 0x5c6268, flatShading: true });
+        const coverPositions = [
+          [-240, -140], [-240, 140], [240, -140], [240, 140],
+          [-460, -130], [-460, 130], [460, -130], [460, 130],
+          [-140, -320], [140, -320], [-140, 320], [140, 320],
+          [-680, -240], [-680, 240], [680, -240], [680, 240]
+        ];
+        coverPositions.forEach(([cx, cz], idx) => {
+          const cy = getTerrainHeight(cx, cz);
+          const block = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(8 + (idx % 4) * 2.5, 0),
+            coverMat
+          );
+          block.position.set(cx, cy + 3, cz);
+          block.scale.set(1.6, 0.85, 1.3);
+          block.castShadow = true;
+          block.receiveShadow = true;
+          scene.add(block);
+        });
+      }
+      buildCaptureZonesAndCover();
+
+      // Mountains, Lakes & Multi-Layered Clouds
+      function buildEnvironmentFeatures() {
+        const lakeMat = new THREE.MeshPhongMaterial({
+          color: 0x22669e,
+          specular: 0x88ccff,
+          shininess: 65
+        });
+        [
+          { x: -950, z: -850, r: 280 },
+          { x: 1180, z: 750, r: 310 }
+        ].forEach(l => {
+          const lake = new THREE.Mesh(new THREE.CircleGeometry(l.r, 22), lakeMat);
+          lake.rotation.x = -Math.PI / 2;
+          lake.position.set(l.x, getTerrainHeight(l.x, l.z) + 0.4, l.z);
+          scene.add(lake);
+        });
+
+        // Snow Caps on High Peaks
+        const snowMat = new THREE.MeshLambertMaterial({ color: 0xeef5fc, flatShading: true });
+        mountainColliders.forEach(p => {
+          if (p.h > 380) {
+            const capH = p.h * 0.25;
+            const capR = p.r * 0.26;
+            const cap = new THREE.Mesh(new THREE.ConeGeometry(capR, capH, 7), snowMat);
+            cap.position.set(p.x, p.h - capH / 2 - 4, p.z);
+            scene.add(cap);
+          }
+        });
+
+        // Multi-Layered Low-Poly Clouds
+        const cloudMat = new THREE.MeshLambertMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.88,
+          flatShading: true
+        });
+
+        for (let i = 0; i < 48; i++) {
+          const cluster = new THREE.Group();
+          const puffs = 3 + (i % 4);
+          for (let j = 0; j < puffs; j++) {
+            const size = 30 + ((i * 17 + j * 23) % 38);
+            const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), cloudMat);
+            mesh.position.set((j - puffs / 2) * 34, (j % 2) * 11, ((j * 9) % 16) - 8);
+            mesh.scale.set(1.5, 0.62, 1.15);
+            cluster.add(mesh);
+          }
+          const angle = (i / 48) * Math.PI * 2;
+          const dist = 520 + ((i * 419) % 2400);
+          cluster.position.set(
+            Math.cos(angle) * dist,
+            380 + ((i * 97) % 440),
+            Math.sin(angle) * dist
+          );
+          scene.add(cluster);
+        }
+      }
+      buildEnvironmentFeatures();
+
+      // =========================================================================
+      // 5. DETAILED 3D FIGHTER PLANE & MAIN BATTLE TANK BUILDERS
+      // =========================================================================
+      function createFighterPlane(team, nickname = '', isLocal = false) {
+        const plane = new THREE.Group();
+
+        const isRed = team === 'red';
+        const isAi = team === 'ai';
+        const primaryColor = isRed ? 0xd92b3a : (isAi ? 0xe09419 : 0x2482e6);
+        const accentColor = isRed ? 0xffbe3b : (isAi ? 0xffe680 : 0x7ce0ff);
+        const bodyColor = isRed ? 0x383d45 : (isAi ? 0x4a453b : 0x485461);
+
+        const hullMat = new THREE.MeshLambertMaterial({ color: bodyColor, flatShading: true });
+        const teamMat = new THREE.MeshLambertMaterial({ color: primaryColor, flatShading: true });
+        const accentMat = new THREE.MeshLambertMaterial({ color: accentColor, flatShading: true });
+        const darkMat = new THREE.MeshLambertMaterial({ color: 0x161a1e, flatShading: true });
+        const canopyMat = new THREE.MeshPhongMaterial({
+          color: 0x90dcff,
+          shininess: 100,
+          transparent: true,
+          opacity: isLocal ? 0.25 : 0.78
+        });
+
+        const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 1.08, 9.2, 8), hullMat);
+        fuselage.rotation.x = Math.PI / 2;
+        fuselage.castShadow = true;
+        plane.add(fuselage);
+
+        const cowl = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 1.09, 2.4, 8), teamMat);
+        cowl.rotation.x = Math.PI / 2;
+        cowl.position.z = -3.9;
+        cowl.castShadow = true;
+        plane.add(cowl);
+
+        const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 2.2), darkMat);
+        scoop.position.set(0, -0.85, 0.4);
+        plane.add(scoop);
+
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.88, 2.6), canopyMat);
+        canopy.position.set(0, 0.96, -0.35);
+        plane.add(canopy);
+
+        const pilotHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), darkMat);
+        pilotHead.position.set(0, 0.92, -0.45);
+        plane.add(pilotHead);
+
+        const wings = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.22, 2.4), hullMat);
+        wings.position.set(0, -0.1, -0.8);
+        wings.castShadow = true;
+        plane.add(wings);
+
+        [-6.6, 6.6].forEach((wx, idx) => {
+          const tip = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 2.42), teamMat);
+          tip.position.set(wx, -0.1, -0.8);
+          plane.add(tip);
+
+          const navColor = idx === 0 ? 0xff2233 : 0x22ff55;
+          const navLight = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18, 6, 6),
+            new THREE.MeshBasicMaterial({ color: navColor })
+          );
+          navLight.position.set(wx + (idx === 0 ? -0.72 : 0.72), -0.05, -0.8);
+          plane.add(navLight);
+
+          const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 6), darkMat);
+          gun.rotation.x = Math.PI / 2;
+          gun.position.set(wx * 0.46, -0.14, -2.2);
+          plane.add(gun);
+        });
+
+        const hTail = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.18, 1.25), teamMat);
+        hTail.position.set(0, 0.15, 3.9);
+        hTail.castShadow = true;
+        plane.add(hTail);
+
+        const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 1.55), teamMat);
+        vTail.position.set(0, 1.2, 3.8);
+        vTail.castShadow = true;
+        plane.add(vTail);
+
+        const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.64, 1.35, 8), accentMat);
+        spinner.rotation.x = -Math.PI / 2;
+        spinner.position.z = -5.5;
+        plane.add(spinner);
+
+        const propGroup = new THREE.Group();
+        propGroup.position.z = -5.15;
+        const blade1 = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.26, 0.06), darkMat);
+        const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.5, 0.06), darkMat);
+        propGroup.add(blade1, blade2);
+
+        const propDisc = new THREE.Mesh(
+          new THREE.CircleGeometry(1.78, 16),
+          new THREE.MeshBasicMaterial({ color: 0xcccccc, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+        );
+        propGroup.add(propDisc);
+        plane.add(propGroup);
+
+        let labelSprite = null;
+        if (!isLocal && nickname) {
+          labelSprite = createPilotLabel(nickname, team, 100);
+          labelSprite.position.set(0, 3.8, 0);
+          plane.add(labelSprite);
+        }
+
+        return { mesh: plane, propeller: propGroup, propDisc, labelSprite };
+      }
+
+      // Detailed Low-Poly 3D Main Battle Tank Builder
+      function createBattleTank(team, nickname = '', isLocal = false) {
+        const tank = new THREE.Group();
+
+        const isRed = team === 'red';
+        const primaryColor = isRed ? 0xc92a39 : 0x2478d6;
+        const accentColor = isRed ? 0xffbe3b : 0x7ce0ff;
+        const armorColor = isRed ? 0x4b443c : 0x3f4c43;
+
+        const hullMat = new THREE.MeshLambertMaterial({ color: armorColor, flatShading: true });
+        const teamMat = new THREE.MeshLambertMaterial({ color: primaryColor, flatShading: true });
+        const accentMat = new THREE.MeshLambertMaterial({ color: accentColor, flatShading: true });
+        const trackMat = new THREE.MeshLambertMaterial({ color: 0x1a1d21, flatShading: true });
+        const wheelMat = new THREE.MeshLambertMaterial({ color: 0x353b42, flatShading: true });
+
+        // 1. Armored Hull & Sloped Glacis
+        const lowerHull = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.15, 7.6), hullMat);
+        lowerHull.position.set(0, 1.05, 0);
+        lowerHull.castShadow = true;
+        lowerHull.receiveShadow = true;
+        tank.add(lowerHull);
+
+        // Front Sloped Glacis Plate with Team Stripe
+        const glacis = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.7, 2.2), teamMat);
+        glacis.position.set(0, 1.38, -3.1);
+        glacis.rotation.x = 0.35;
+        glacis.castShadow = true;
+        tank.add(glacis);
+
+        // Reactive Armor Side Skirts
+        [-2.35, 2.35].forEach(sx => {
+          const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.85, 7.4), hullMat);
+          skirt.position.set(sx, 1.15, 0);
+          skirt.castShadow = true;
+          tank.add(skirt);
+
+          // Caterpillar Track Belt
+          const track = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 7.8), trackMat);
+          track.position.set(sx * 0.9, 0.62, 0);
+          track.castShadow = true;
+          tank.add(track);
+
+          // 6 Roadwheels per side
+          for (let wz = -3.0; wz <= 3.0; wz += 1.2) {
+            const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.82, 8), wheelMat);
+            wheel.rotation.z = Math.PI / 2;
+            wheel.position.set(sx * 0.9, 0.55, wz);
+            tank.add(wheel);
+          }
+        });
+
+        // Front Headlights & Rear Exhaust Pipes
+        [-1.6, 1.6].forEach(hx => {
+          const lamp = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18, 6, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfff5cc })
+          );
+          lamp.position.set(hx, 1.48, -3.82);
+          tank.add(lamp);
+
+          const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.8, 6), trackMat);
+          exhaust.rotation.x = Math.PI / 2;
+          exhaust.position.set(hx * 0.7, 1.4, 3.9);
+          tank.add(exhaust);
+        });
+
+        // 2. Rotating Turret Group
+        const turretGroup = new THREE.Group();
+        turretGroup.position.set(0, 1.85, -0.2);
+
+        const turretBody = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.15, 3.9), hullMat);
+        turretBody.position.set(0, 0.45, 0.2);
+        turretBody.castShadow = true;
+        turretGroup.add(turretBody);
+
+        // Turret Cheeks & Team Recognition Stripe
+        const turretFront = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.95, 1.3), teamMat);
+        turretFront.position.set(0, 0.45, -1.7);
+        turretFront.rotation.x = 0.25;
+        turretGroup.add(turretFront);
+
+        // Commander Cupola & Roof Anti-Air HMG
+        const cupola = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.42, 8), accentMat);
+        cupola.position.set(0.75, 1.15, 0.5);
+        turretGroup.add(cupola);
+
+        const roofMg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 6), trackMat);
+        roofMg.rotation.x = Math.PI / 2;
+        roofMg.position.set(0.75, 1.45, -0.35);
+        turretGroup.add(roofMg);
+
+        // 3. Elevating Main Cannon Barrel Pivot
+        const barrelPivot = new THREE.Group();
+        barrelPivot.position.set(0, 0.48, -2.1);
+
+        const mantlet = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.7), trackMat);
+        barrelPivot.add(mantlet);
+
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 5.4, 8), hullMat);
+        barrel.rotation.x = Math.PI / 2;
+        barrel.position.set(0, 0, -2.7);
+        barrel.castShadow = true;
+        barrelPivot.add(barrel);
+
+        const boreEvacuator = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.95, 8), teamMat);
+        boreEvacuator.rotation.x = Math.PI / 2;
+        boreEvacuator.position.set(0, 0, -2.4);
+        barrelPivot.add(boreEvacuator);
+
+        const muzzleBrake = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.65), trackMat);
+        muzzleBrake.position.set(0, 0, -5.4);
+        barrelPivot.add(muzzleBrake);
+
+        turretGroup.add(barrelPivot);
+        tank.add(turretGroup);
+
+        // 4. Floating Tactical Nameplate
+        let labelSprite = null;
+        if (!isLocal && nickname) {
+          labelSprite = createPilotLabel(nickname, team, 100);
+          labelSprite.position.set(0, 4.4, 0);
+          tank.add(labelSprite);
+        }
+
+        return { mesh: tank, turret: turretGroup, barrelPivot, barrel, labelSprite };
+      }
+
+      function createPilotLabel(nickname, team, health) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+
+        ctx.clearRect(0, 0, 256, 64);
+        ctx.font = 'bold 21px "Chakra Petch", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = team === 'red' ? '#ff4f5e' : (team === 'ai' ? '#ffbe3b' : '#4db2ff');
+        ctx.shadowColor = 'rgba(0,0,0,0.95)';
+        ctx.shadowBlur = 6;
+        ctx.fillText(nickname, 128, 28);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.68)';
+        ctx.fillRect(68, 36, 120, 8);
+        const pct = Math.max(0, Math.min(1, health / 100));
+        ctx.fillStyle = pct > 0.4 ? (team === 'red' ? '#ff4f5e' : (team === 'ai' ? '#ffbe3b' : '#4db2ff')) : '#ff3b4e';
+        ctx.fillRect(68, 36, 120 * pct, 8);
+
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(17, 4.2, 1);
+        return sprite;
+      }
+
+      // Local Player Vehicle Meshes (Plane + Tank)
+      let playerPlaneObj = createFighterPlane('red', '', true);
+      let playerTankObj = createBattleTank('red', '', true);
+      playerTankObj.mesh.visible = false;
+      scene.add(playerPlaneObj.mesh);
+      scene.add(playerTankObj.mesh);
+
+      function rebuildPlayerVehicles(team) {
+        scene.remove(playerPlaneObj.mesh);
+        scene.remove(playerTankObj.mesh);
+
+        playerPlaneObj = createFighterPlane(team, localPlayer.nickname, true);
+        playerTankObj = createBattleTank(team, localPlayer.nickname, true);
+
+        playerPlaneObj.mesh.visible = localPlayer.vehicleType === 'plane';
+        playerTankObj.mesh.visible = localPlayer.vehicleType === 'tank';
+
+        scene.add(playerPlaneObj.mesh);
+        scene.add(playerTankObj.mesh);
+      }
+
+      // =========================================================================
+      // 6. AI FIGHTER SQUADRONS & AI TANK BATTALIONS
+      // =========================================================================
+      function initAiUnits() {
+        // AI Fighter Squadrons
+        const airCallsigns = ['[AI] Bandit-1', '[AI] Bandit-2', '[AI] Bandit-3', '[AI] Ace-04'];
+        airCallsigns.forEach((name, idx) => {
+          const planeObj = createFighterPlane('ai', name, false);
+          scene.add(planeObj.mesh);
+          const angle = (idx / airCallsigns.length) * Math.PI * 2;
+          aiDrones.push({
+            id: 'ai_air_' + idx,
+            nickname: name,
+            team: 'ai',
+            alive: true,
+            health: 100,
+            pos: new THREE.Vector3(Math.cos(angle) * 850, 360 + idx * 45, Math.sin(angle) * 850),
+            quat: new THREE.Quaternion(),
+            angle,
+            radius: 750 + idx * 140,
+            altitude: 360 + idx * 45,
+            speed: 92 + idx * 6,
+            respawnTimer: 0,
+            smokeTimer: 0,
+            mesh: planeObj.mesh,
+            propeller: planeObj.propeller,
+            labelSprite: planeObj.labelSprite
+          });
+        });
+
+        // AI Main Battle Tank Battalions (Patrolling Capture Zones A, B, C)
+        const tankConfigs = [
+          { name: '[AI] Red-T34', team: 'red', cx: -460, cz: 0, r: 95, phase: 0 },
+          { name: '[AI] Red-T90', team: 'red', cx: 0, cz: 160, r: 120, phase: 1.5 },
+          { name: '[AI] Blue-M1A2', team: 'blue', cx: 460, cz: 0, r: 95, phase: 3.1 },
+          { name: '[AI] Blue-Leopard', team: 'blue', cx: 0, cz: -160, r: 120, phase: 4.7 }
+        ];
+
+        tankConfigs.forEach((cfg, idx) => {
+          const tankObj = createBattleTank(cfg.team, cfg.name, false);
+          scene.add(tankObj.mesh);
+          aiTanks.push({
+            id: 'ai_tank_' + idx,
+            nickname: cfg.name,
+            team: cfg.team,
+            alive: true,
+            health: 100,
+            cx: cfg.cx,
+            cz: cfg.cz,
+            radius: cfg.r,
+            phase: cfg.phase,
+            pos: new THREE.Vector3(cfg.cx, getTerrainHeight(cfg.cx, cfg.cz), cfg.cz),
+            quat: new THREE.Quaternion(),
+            turretYaw: 0,
+            fireTimer: 2.0 + idx * 0.8,
+            respawnTimer: 0,
+            smokeTimer: 0,
+            mesh: tankObj.mesh,
+            turret: tankObj.turret,
+            barrelPivot: tankObj.barrelPivot,
+            labelSprite: tankObj.labelSprite
+          });
+        });
+      }
+      initAiUnits();
+
+      function updateAiUnits(dt) {
+        // 1. AI Fighters
+        aiDrones.forEach(ai => {
+          if (!ai.alive) {
+            ai.respawnTimer -= dt;
+            if (ai.respawnTimer <= 0) {
+              ai.alive = true;
+              ai.health = 100;
+              ai.mesh.visible = true;
+              ai.mesh.remove(ai.labelSprite);
+              ai.labelSprite = createPilotLabel(ai.nickname, 'ai', 100);
+              ai.labelSprite.position.set(0, 3.8, 0);
+              ai.mesh.add(ai.labelSprite);
+            }
+            return;
+          }
+
+          ai.angle += (ai.speed / ai.radius) * dt;
+          const nextX = Math.cos(ai.angle) * ai.radius;
+          const nextZ = Math.sin(ai.angle) * ai.radius;
+          const nextY = ai.altitude + Math.sin(ai.angle * 2) * 45;
+
+          const nextPos = new THREE.Vector3(nextX, nextY, nextZ);
+          const dir = nextPos.clone().sub(ai.pos).normalize();
+
+          const targetQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
+          const bankQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, -1), 0.35);
+          targetQuat.multiply(bankQuat);
+
+          ai.pos.copy(nextPos);
+          ai.quat.slerp(targetQuat, dt * 4);
+
+          ai.mesh.position.copy(ai.pos);
+          ai.mesh.quaternion.copy(ai.quat);
+          ai.propeller.rotation.z += 40 * dt;
+
+          if (ai.health < 45) {
+            ai.smokeTimer += dt;
+            if (ai.smokeTimer >= 0.05) {
+              ai.smokeTimer = 0;
+              spawnParticle(ai.pos.clone(), new THREE.Vector3(0, 2, 0), 0x333333, 1.5, 0.8, -1);
+            }
+          }
+        });
+
+        // 2. AI Tanks
+        aiTanks.forEach(tank => {
+          if (!tank.alive) {
+            tank.respawnTimer -= dt;
+            if (tank.respawnTimer <= 0) {
+              tank.alive = true;
+              tank.health = 100;
+              tank.mesh.visible = true;
+              tank.mesh.remove(tank.labelSprite);
+              tank.labelSprite = createPilotLabel(tank.nickname, tank.team, 100);
+              tank.labelSprite.position.set(0, 4.4, 0);
+              tank.mesh.add(tank.labelSprite);
+            }
+            return;
+          }
+
+          tank.phase += dt * 0.22;
+          const nx = tank.cx + Math.cos(tank.phase) * tank.radius;
+          const nz = tank.cz + Math.sin(tank.phase) * tank.radius;
+          const ny = getTerrainHeight(nx, nz);
+
+          const nextPos = new THREE.Vector3(nx, ny, nz);
+          const forwardDir = nextPos.clone().sub(tank.pos).normalize();
+          const upNormal = getTerrainNormal(nx, nz);
+
+          if (forwardDir.lengthSq() > 0.001) {
+            const rightDir = new THREE.Vector3().crossVectors(forwardDir, upNormal).normalize();
+            const correctedForward = new THREE.Vector3().crossVectors(upNormal, rightDir).normalize();
+            const rotMat = new THREE.Matrix4().makeBasis(rightDir, upNormal, correctedForward.clone().negate());
+            const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMat);
+            tank.quat.slerp(targetQuat, dt * 5);
+          }
+
+          tank.pos.copy(nextPos);
+          tank.mesh.position.copy(tank.pos);
+          tank.mesh.quaternion.copy(tank.quat);
+
+          // Rotate turret toward nearest enemy (local player or opposing AI tank)
+          let targetPos = null;
+          let minDist = 650;
+
+          if (localPlayer.inGame && localPlayer.alive && localPlayer.team !== tank.team) {
+            const d = tank.pos.distanceTo(localPlayer.pos);
+            if (d < minDist) { minDist = d; targetPos = localPlayer.pos; }
+          }
+          aiTanks.forEach(other => {
+            if (other.alive && other.team !== tank.team) {
+              const d = tank.pos.distanceTo(other.pos);
+              if (d < minDist) { minDist = d; targetPos = other.pos; }
+            }
+          });
+
+          if (targetPos) {
+            const localTarget = tank.mesh.worldToLocal(targetPos.clone());
+            const desiredYaw = Math.atan2(-localTarget.x, -localTarget.z);
+            tank.turret.rotation.y = THREE.MathUtils.lerp(tank.turret.rotation.y, desiredYaw, dt * 2.2);
+
+            tank.fireTimer -= dt;
+            if (tank.fireTimer <= 0 && Math.abs(tank.turret.rotation.y - desiredYaw) < 0.15) {
+              tank.fireTimer = 4.2 + Math.random() * 2.0;
+              const muzzleWorld = new THREE.Vector3(0, 0, -5.5);
+              tank.barrelPivot.localToWorld(muzzleWorld);
+              const shootDir = targetPos.clone().add(new THREE.Vector3(0, 1.5, 0)).sub(muzzleWorld).normalize();
+              const shootQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), shootDir);
+              spawnTankShell(muzzleWorld, shootQuat, tank.id, tank.nickname, tank.team, false);
+            }
+          } else {
+            tank.turret.rotation.y = Math.sin(tank.phase * 1.5) * 0.6;
+          }
+
+          if (tank.health < 45) {
+            tank.smokeTimer += dt;
+            if (tank.smokeTimer >= 0.06) {
+              tank.smokeTimer = 0;
+              spawnParticle(tank.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), new THREE.Vector3(0, 3, 0), 0x2b2b2b, 1.6, 0.9, -1);
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // 7. CAPTURE ZONES (A, B, C) LOGIC
+      // =========================================================================
+      function updateCaptureZones(dt) {
+        captureZones.forEach(zone => {
+          let redCount = 0;
+          let blueCount = 0;
+
+          // Local player counts if on ground (tank or landed plane) inside radius
+          if (localPlayer.inGame && localPlayer.alive) {
+            const dx = localPlayer.pos.x - zone.x;
+            const dz = localPlayer.pos.z - zone.z;
+            const groundH = getTerrainHeight(localPlayer.pos.x, localPlayer.pos.z);
+            if (dx * dx + dz * dz <= zone.radius * zone.radius && (localPlayer.pos.y - groundH) < 25) {
+              if (localPlayer.team === 'red') redCount++;
+              else blueCount++;
+            }
+          }
+
+          // Remote players
+          for (const [, remote] of remotePlayers.entries()) {
+            if (remote.data.alive === false) continue;
+            const dx = remote.mesh.position.x - zone.x;
+            const dz = remote.mesh.position.z - zone.z;
+            if (dx * dx + dz * dz <= zone.radius * zone.radius && remote.mesh.position.y < 45) {
+              if (remote.data.team === 'red') redCount++;
+              else blueCount++;
+            }
+          }
+
+          // AI Tanks
+          aiTanks.forEach(ai => {
+            if (!ai.alive) return;
+            const dx = ai.pos.x - zone.x;
+            const dz = ai.pos.z - zone.z;
+            if (dx * dx + dz * dz <= zone.radius * zone.radius) {
+              if (ai.team === 'red') redCount++;
+              else blueCount++;
+            }
+          });
+
+          // Progress (-100 = full Blue, 0 = Neutral, +100 = full Red)
+          const net = redCount - blueCount;
+          if (net !== 0) {
+            zone.progress = THREE.MathUtils.clamp(zone.progress + net * 11 * dt, -100, 100);
+          }
+
+          const prevOwner = zone.owner;
+          if (zone.progress >= 100) zone.owner = 'red';
+          else if (zone.progress <= -100) zone.owner = 'blue';
+          else if (Math.abs(zone.progress) < 15) zone.owner = 'neutral';
+
+          // Award capture score if local player helped capture
+          if (prevOwner !== zone.owner && zone.owner === localPlayer.team && localPlayer.inGame && localPlayer.alive) {
+            const dx = localPlayer.pos.x - zone.x;
+            const dz = localPlayer.pos.z - zone.z;
+            if (dx * dx + dz * dz <= zone.radius * zone.radius) {
+              localPlayer.score += 150;
+              showCombatBanner(`ZONE ${zone.id} CAPTURED +150`);
+              syncLocalPlayerState(true);
+            }
+          }
+
+          // Update 3D ring color & HUD badge
+          const colorHex = zone.owner === 'red' ? 0xff3b4e : (zone.owner === 'blue' ? 0x3ba4ff : 0xffffff);
+          zone.ringMesh.material.color.setHex(colorHex);
+          zone.beaconMesh.material.color.setHex(colorHex);
+
+          const iconEl = document.getElementById(`cap-icon-${zone.id}`);
+          const pctEl = document.getElementById(`cap-pct-${zone.id}`);
+          if (iconEl && pctEl) {
+            iconEl.className = 'cap-diamond ' + (zone.owner !== 'neutral' ? zone.owner : '');
+            const absPct = Math.round(Math.abs(zone.progress));
+            pctEl.textContent = zone.owner === 'neutral' ? (absPct > 0 ? `${absPct}%` : 'NEUTRAL') : zone.owner.toUpperCase();
+            pctEl.style.color = zone.owner === 'red' ? '#ff3b4e' : (zone.owner === 'blue' ? '#3ba4ff' : '#cfdbe6');
+          }
+        });
+      }
+
+      // =========================================================================
+      // 8. WEAPONS (20MM CANNONS, TANK APHE SHELLS, COAXIAL MG, MISSILES)
+      // =========================================================================
+      const bulletGeo = new THREE.BoxGeometry(0.18, 0.18, 4.6);
+      const shellGeo = new THREE.SphereGeometry(0.32, 6, 6);
+
+      function spawnBullet(pos, quat, baseSpeed, ownerId, team, isLocal) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: team === 'red' ? 0xff9d2e : 0x5ce1ff
+        });
+        const mesh = new THREE.Mesh(bulletGeo, mat);
+        mesh.position.copy(pos);
+        mesh.quaternion.copy(quat);
+
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
+        const vel = forward.multiplyScalar(baseSpeed + 360);
+
+        scene.add(mesh);
+        bullets.push({ mesh, vel, life: 1.65, ownerId, team, isLocal });
+      }
+
+      function spawnTankShell(pos, quat, ownerId, ownerName, team, isLocal) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffd24d });
+        const mesh = new THREE.Mesh(shellGeo, mat);
+        mesh.position.copy(pos);
+        mesh.quaternion.copy(quat);
+
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quat);
+        const vel = forward.multiplyScalar(320); // High-velocity 120mm APHE shell
+
+        scene.add(mesh);
+        shells.push({ mesh, vel, life: 3.5, ownerId, ownerName, team, isLocal, trailTimer: 0 });
+
+        // Muzzle blast smoke & flash
+        spawnParticle(pos, forward.clone().multiplyScalar(14), 0xffaa33, 2.6, 0.18, 0);
+        for (let i = 0; i < 6; i++) {
+          spawnParticle(
+            pos,
+            new THREE.Vector3((Math.random() - 0.5) * 18, 2 + Math.random() * 8, (Math.random() - 0.5) * 18),
+            0xd8d8d8,
+            2.2,
+            0.55,
+            -2
+          );
+        }
+      }
+
+      function fireTankCannon() {
+        if (!localPlayer.alive || localPlayer.vehicleType !== 'tank' || localPlayer.cannonReload > 0) return;
+
+        localPlayer.cannonReload = localPlayer.cannonReloadMax;
+        localPlayer.recoilOffset = 0.75;
+        localPlayer.screenShake = 0.45;
+        sound.playTankCannon();
+
+        const muzzleWorld = new THREE.Vector3(0, 0, -5.6);
+        playerTankObj.barrelPivot.localToWorld(muzzleWorld);
+
+        const barrelQuat = new THREE.Quaternion();
+        playerTankObj.barrelPivot.getWorldQuaternion(barrelQuat);
+
+        spawnTankShell(muzzleWorld, barrelQuat, localPlayer.id, localPlayer.nickname, localPlayer.team, true);
+
+        broadcastEvent({
+          type: 'tank_shell',
+          x: Number(muzzleWorld.x.toFixed(1)),
+          y: Number(muzzleWorld.y.toFixed(1)),
+          z: Number(muzzleWorld.z.toFixed(1)),
+          qx: Number(barrelQuat.x.toFixed(4)),
+          qy: Number(barrelQuat.y.toFixed(4)),
+          qz: Number(barrelQuat.z.toFixed(4)),
+          qw: Number(barrelQuat.w.toFixed(4))
+        });
+      }
+
+      function fireTankCoaxMg() {
+        if (!localPlayer.alive || localPlayer.vehicleType !== 'tank') return;
+        const now = performance.now();
+        if (now - localPlayer.lastCoaxTime < 95) return;
+        localPlayer.lastCoaxTime = now;
+
+        const mgWorld = new THREE.Vector3(0.75, 1.45, -1.2);
+        playerTankObj.turret.localToWorld(mgWorld);
+
+        const barrelQuat = new THREE.Quaternion();
+        playerTankObj.barrelPivot.getWorldQuaternion(barrelQuat);
+
+        spawnBullet(mgWorld, barrelQuat, 40, localPlayer.id, localPlayer.team, true);
+        sound.playGunshot();
+
+        broadcastEvent({
+          type: 'shot',
+          x: Number(mgWorld.x.toFixed(1)),
+          y: Number(mgWorld.y.toFixed(1)),
+          z: Number(mgWorld.z.toFixed(1)),
+          qx: Number(barrelQuat.x.toFixed(4)),
+          qy: Number(barrelQuat.y.toFixed(4)),
+          qz: Number(barrelQuat.z.toFixed(4)),
+          qw: Number(barrelQuat.w.toFixed(4)),
+          speed: 40
+        });
+      }
+
+      function deployTankSmoke() {
+        if (!localPlayer.alive || localPlayer.vehicleType !== 'tank') return;
+        if (localPlayer.smokeCharges <= 0 || localPlayer.smokeCooldown > 0) return;
+
+        localPlayer.smokeCharges--;
+        localPlayer.smokeCooldown = 1.5;
+        localPlayer.smokeActiveTimer = 7.0;
+        sound.playMissileLaunch();
+        showCombatBanner("DEFENSIVE SMOKE SCREEN DEPLOYED");
+
+        for (let i = 0; i < 16; i++) {
+          const angle = (i / 16) * Math.PI * 2;
+          const offset = new THREE.Vector3(Math.cos(angle) * 10, 2, Math.sin(angle) * 10);
+          spawnParticle(
+            localPlayer.pos.clone().add(offset),
+            new THREE.Vector3(Math.cos(angle) * 6, 3 + Math.random() * 4, Math.sin(angle) * 6),
+            0xe6ecf2,
+            6.5,
+            4.5,
+            -0.5
+          );
+        }
+      }
+
+      function fireWeapons(pos, quat, speed, ownerId, team, isLocal) {
+        const offsets = [
+          new THREE.Vector3(-3.0, -0.14, -2.5),
+          new THREE.Vector3(3.0, -0.14, -2.5)
+        ];
+
+        offsets.forEach(off => {
+          const muzzlePos = pos.clone().add(off.clone().applyQuaternion(quat));
+          spawnBullet(muzzlePos, quat, speed, ownerId, team, isLocal);
+          spawnParticle(muzzlePos, new THREE.Vector3(0, 0, 0), 0xffe484, 1.4, 0.06, 0);
+        });
+
+        if (isLocal) {
+          localPlayer.screenShake = Math.max(localPlayer.screenShake, 0.12);
+          sound.playGunshot();
+          broadcastEvent({
+            type: 'shot',
+            x: Number(pos.x.toFixed(1)),
+            y: Number(pos.y.toFixed(1)),
+            z: Number(pos.z.toFixed(1)),
+            qx: Number(quat.x.toFixed(4)),
+            qy: Number(quat.y.toFixed(4)),
+            qz: Number(quat.z.toFixed(4)),
+            qw: Number(quat.w.toFixed(4)),
+            speed: Math.round(speed)
+          });
+        }
+      }
+
+      function launchMissile() {
+        if (!localPlayer.alive || localPlayer.vehicleType !== 'plane' || localPlayer.missileCooldown > 0) return;
+        localPlayer.missileCooldown = 6.0;
+        localPlayer.screenShake = 0.35;
+        sound.playMissileLaunch();
+
+        const missileMesh = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.16, 3.2, 6),
+          new THREE.MeshBasicMaterial({ color: 0xf2f2f2 })
+        );
+        body.rotation.x = Math.PI / 2;
+        const tip = new THREE.Mesh(
+          new THREE.ConeGeometry(0.16, 0.5, 6),
+          new THREE.MeshBasicMaterial({ color: 0xff3b4e })
+        );
+        tip.rotation.x = -Math.PI / 2;
+        tip.position.z = -1.85;
+        missileMesh.add(body, tip);
+
+        const spawnPos = localPlayer.pos.clone().add(new THREE.Vector3(0, -0.6, -2).applyQuaternion(localPlayer.quat));
+        missileMesh.position.copy(spawnPos);
+        missileMesh.quaternion.copy(localPlayer.quat);
+        scene.add(missileMesh);
+
+        // Find locked target object (remote player, AI drone, or AI tank)
+        let targetObj = null;
+        if (localPlayer.lockedTargetId && localPlayer.lockProgress >= 0.85) {
+          if (remotePlayers.has(localPlayer.lockedTargetId)) {
+            targetObj = remotePlayers.get(localPlayer.lockedTargetId);
+          } else {
+            targetObj = aiDrones.find(a => a.id === localPlayer.lockedTargetId && a.alive) ||
+                        aiTanks.find(t => t.id === localPlayer.lockedTargetId && t.alive) || null;
+          }
+        }
+
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(localPlayer.quat);
+        missiles.push({
+          mesh: missileMesh,
+          vel: forward.multiplyScalar(localPlayer.speed + 260),
+          quat: localPlayer.quat.clone(),
+          life: 4.5,
+          ownerId: localPlayer.id,
+          team: localPlayer.team,
+          targetObj,
+          isLocal: true,
+          smokeTimer: 0
+        });
+
+        showCombatBanner(targetObj ? "FOX-2 // MISSILE LOCKED!" : "FOX-2 // UNGUIDED LAUNCH");
+      }
+
+      const particleGeo = new THREE.DodecahedronGeometry(0.7, 0);
+
+      function spawnParticle(pos, vel, colorHex, scale = 1, maxLife = 0.6, gravity = 0) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.9
+        });
+        const mesh = new THREE.Mesh(particleGeo, mat);
+        mesh.position.copy(pos);
+        mesh.scale.setScalar(scale);
+        scene.add(mesh);
+
+        particles.push({
+          mesh,
+          vel: vel.clone(),
+          life: maxLife,
+          maxLife,
+          scaleRate: scale * 1.4,
+          gravity
+        });
+      }
+
+      function spawnExplosion(pos, big = false) {
+        sound.playExplosion();
+        const colors = [0xff4500, 0xffae00, 0x222222, 0xff2200];
+        const count = big ? 48 : 30;
+        for (let i = 0; i < count; i++) {
+          const vel = new THREE.Vector3(
+            (Math.random() - 0.5) * (big ? 85 : 60),
+            (Math.random() - 0.25) * (big ? 85 : 60),
+            (Math.random() - 0.5) * (big ? 85 : 60)
+          );
+          const col = colors[i % colors.length];
+          const size = (big ? 2.4 : 1.7) + Math.random() * 3.2;
+          spawnParticle(pos, vel, col, size, 0.75 + Math.random() * 0.65, 18);
+        }
+      }
+
+      function triggerHitMarker() {
+        sound.playHitMarker();
+        const hm = document.getElementById('hit-marker');
+        hm.classList.add('show');
+        clearTimeout(hm._timer);
+        hm._timer = setTimeout(() => hm.classList.remove('show'), 130);
+      }
+
+      function showCombatBanner(text) {
+        const banner = document.getElementById('combat-banner');
+        banner.textContent = text;
+        banner.style.opacity = '1';
+        clearTimeout(banner._timer);
+        banner._timer = setTimeout(() => { banner.style.opacity = '0'; }, 1800);
+      }
+
+      // =========================================================================
+      // 9. MULTIPLAYER SYNC (FIREBASE REALTIME DATABASE)
+      // =========================================================================
+      function broadcastEvent(payload) {
+        if (!eventsRef) return;
+        const evt = Object.assign({
+          senderId: localPlayer.id,
+          senderName: localPlayer.nickname,
+          senderTeam: localPlayer.team,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        }, payload);
+
+        const newRef = eventsRef.push();
+        newRef.set(evt);
+        setTimeout(() => newRef.remove().catch(() => {}), 4000);
+      }
+
+      function setupMultiplayerListeners() {
+        if (!playersRef || !eventsRef) return;
+
+        playersRef.on('value', (snapshot) => {
+          const allPlayers = snapshot.val() || {};
+          const now = Date.now();
+          const seenIds = new Set();
+
+          Object.keys(allPlayers).forEach(pid => {
+            const pData = allPlayers[pid];
+            if (!pData) return;
+            if (pData.lastUpdate && (now - pData.lastUpdate > 20000) && pid !== localPlayer.id) return;
+
+            seenIds.add(pid);
+            if (pid === localPlayer.id) return;
+
+            let remote = remotePlayers.get(pid);
+            if (!remote) {
+              const planeObj = createFighterPlane(pData.team || 'blue', pData.nickname || 'Pilot', false);
+              const tankObj = createBattleTank(pData.team || 'blue', pData.nickname || 'Commander', false);
+              scene.add(planeObj.mesh);
+              scene.add(tankObj.mesh);
+
+              remote = {
+                id: pid,
+                data: pData,
+                planeObj,
+                tankObj,
+                mesh: pData.vehicleType === 'tank' ? tankObj.mesh : planeObj.mesh,
+                targetPos: new THREE.Vector3(pData.x || 0, pData.y || 300, pData.z || 0),
+                targetQuat: new THREE.Quaternion(pData.qx || 0, pData.qy || 0, pData.qz || 0, pData.qw ?? 1),
+                targetTurretYaw: pData.turretYaw || 0,
+                smokeTimer: 0
+              };
+              remotePlayers.set(pid, remote);
+            } else {
+              if (remote.data.health !== pData.health || remote.data.team !== pData.team || remote.data.nickname !== pData.nickname) {
+                remote.planeObj.mesh.remove(remote.planeObj.labelSprite);
+                remote.planeObj.labelSprite = createPilotLabel(pData.nickname || 'Pilot', pData.team || 'blue', pData.health ?? 100);
+                remote.planeObj.labelSprite.position.set(0, 3.8, 0);
+                remote.planeObj.mesh.add(remote.planeObj.labelSprite);
+
+                remote.tankObj.mesh.remove(remote.tankObj.labelSprite);
+                remote.tankObj.labelSprite = createPilotLabel(pData.nickname || 'Commander', pData.team || 'blue', pData.health ?? 100);
+                remote.tankObj.labelSprite.position.set(0, 4.4, 0);
+                remote.tankObj.mesh.add(remote.tankObj.labelSprite);
+              }
+              remote.data = pData;
+              remote.targetPos.set(pData.x || 0, pData.y || 300, pData.z || 0);
+              remote.targetQuat.set(pData.qx || 0, pData.qy || 0, pData.qz || 0, pData.qw ?? 1);
+              remote.targetTurretYaw = pData.turretYaw || 0;
+            }
+
+            const isTank = pData.vehicleType === 'tank';
+            const isAlive = pData.alive !== false;
+            remote.planeObj.mesh.visible = isAlive && !isTank;
+            remote.tankObj.mesh.visible = isAlive && isTank;
+            remote.mesh = isTank ? remote.tankObj.mesh : remote.planeObj.mesh;
+          });
+
+          for (const [pid, remote] of remotePlayers.entries()) {
+            if (!seenIds.has(pid)) {
+              scene.remove(remote.planeObj.mesh);
+              scene.remove(remote.tankObj.mesh);
+              remotePlayers.delete(pid);
+            }
+          }
+
+          updateScoreboard(allPlayers);
+        });
+
+        eventsRef.limitToLast(25).on('child_added', (snapshot) => {
+          const key = snapshot.key;
+          if (processedEvents.has(key)) return;
+          processedEvents.add(key);
+
+          const evt = snapshot.val();
+          if (!evt || evt.senderId === localPlayer.id) return;
+          if (evt.ts && evt.ts < FLIGHT_JOIN_TIME - 2000) return;
+
+          if (evt.type === 'shot') {
+            const pos = new THREE.Vector3(evt.x, evt.y, evt.z);
+            const quat = new THREE.Quaternion(evt.qx, evt.qy, evt.qz, evt.qw);
+            fireWeapons(pos, quat, evt.speed || 120, evt.senderId, evt.senderTeam, false);
+          } else if (evt.type === 'tank_shell') {
+            const pos = new THREE.Vector3(evt.x, evt.y, evt.z);
+            const quat = new THREE.Quaternion(evt.qx, evt.qy, evt.qz, evt.qw);
+            spawnTankShell(pos, quat, evt.senderId, evt.senderName, evt.senderTeam, false);
+          } else if (evt.type === 'hit' && evt.targetId === localPlayer.id) {
+            if (localPlayer.alive) {
+              applyDamageToLocalPlayer(evt.damage || 15, evt.senderId, evt.senderName, evt.senderTeam);
+            }
+          } else if (evt.type === 'kill') {
+            addKillFeedEntry(evt.senderName, evt.senderTeam, evt.victimName, evt.victimTeam);
+            if (evt.killerId === localPlayer.id) {
+              localPlayer.kills += 1;
+              localPlayer.score += 100;
+              showCombatBanner("ENEMY UNIT DESTROYED +100");
+              syncLocalPlayerState(true);
+            }
+          }
+        });
+      }
+
+      function syncLocalPlayerState(force = false) {
+        if (!myPlayerRef) return;
+        const now = Date.now();
+        if (!force && now - localPlayer.lastSyncTime < 55) return;
+        localPlayer.lastSyncTime = now;
+
+        myPlayerRef.set({
+          nickname: localPlayer.nickname,
+          team: localPlayer.team,
+          vehicleType: localPlayer.vehicleType,
+          alive: localPlayer.alive,
+          health: Math.round(localPlayer.health),
+          kills: localPlayer.kills,
+          deaths: localPlayer.deaths,
+          score: localPlayer.score,
+          speed: Math.round(localPlayer.vehicleType === 'tank' ? localPlayer.tankSpeed : localPlayer.speed),
+          turretYaw: Number(localPlayer.turretYaw.toFixed(3)),
+          x: Number(localPlayer.pos.x.toFixed(2)),
+          y: Number(localPlayer.pos.y.toFixed(2)),
+          z: Number(localPlayer.pos.z.toFixed(2)),
+          qx: Number(localPlayer.quat.x.toFixed(4)),
+          qy: Number(localPlayer.quat.y.toFixed(4)),
+          qz: Number(localPlayer.quat.z.toFixed(4)),
+          qw: Number(localPlayer.quat.w.toFixed(4)),
+          lastUpdate: firebase.database.ServerValue.TIMESTAMP
+        });
+      }
+
+      // =========================================================================
+      // 10. DAMAGE, DESTRUCTION & RESPAWN (PLANE OR TANK)
+      // =========================================================================
+      function applyDamageToLocalPlayer(amount, attackerId, attackerName, attackerTeam) {
+        if (!localPlayer.alive) return;
+
+        localPlayer.health = Math.max(0, localPlayer.health - amount);
+        localPlayer.screenShake = Math.max(localPlayer.screenShake, 0.35);
+        localPlayer.lastDamageAttacker = { id: attackerId, name: attackerName, team: attackerTeam };
+
+        const flash = document.getElementById('damage-flash');
+        flash.style.opacity = '1';
+        setTimeout(() => { flash.style.opacity = '0'; }, 140);
+
+        if (localPlayer.health <= 0) {
+          destroyLocalPlayer(
+            attackerName ? `Destroyed by ${attackerName}` : 'Destroyed in combat',
+            attackerId,
+            attackerName,
+            attackerTeam
+          );
+        } else {
+          syncLocalPlayerState(true);
+        }
+      }
+
+      function destroyLocalPlayer(reasonText, killerId = null, killerName = null, killerTeam = null) {
+        if (!localPlayer.alive) return;
+        localPlayer.alive = false;
+        localPlayer.health = 0;
+        localPlayer.deaths += 1;
+        playerPlaneObj.mesh.visible = false;
+        playerTankObj.mesh.visible = false;
+        document.getElementById('sniper-overlay').style.display = 'none';
+
+        spawnExplosion(localPlayer.pos, true);
+        syncLocalPlayerState(true);
+
+        const actualKillerName = killerName || (localPlayer.lastDamageAttacker && localPlayer.lastDamageAttacker.name) || 'Terrain';
+        const actualKillerTeam = killerTeam || (localPlayer.lastDamageAttacker && localPlayer.lastDamageAttacker.team) || 'neutral';
+        const actualKillerId = killerId || (localPlayer.lastDamageAttacker && localPlayer.lastDamageAttacker.id) || null;
+
+        addKillFeedEntry(actualKillerName, actualKillerTeam, localPlayer.nickname, localPlayer.team);
+
+        broadcastEvent({
+          type: 'kill',
+          killerId: actualKillerId,
+          senderName: actualKillerName,
+          senderTeam: actualKillerTeam,
+          victimName: localPlayer.nickname,
+          victimTeam: localPlayer.team
+        });
+
+        document.getElementById('destroyed-title').textContent =
+          localPlayer.vehicleType === 'tank' ? 'TANK KNOCKED OUT' : 'AIRCRAFT DESTROYED';
+        document.getElementById('destroyed-reason').textContent = reasonText;
+
+        // Highlight active vehicle on respawn selector
+        document.querySelectorAll('[data-respawn-veh]').forEach(b => {
+          b.classList.toggle('active', b.dataset.respawnVeh === localPlayer.vehicleType);
+        });
+
+        document.getElementById('respawn-overlay').style.display = 'flex';
+      }
+
+      function adaptHudForVehicle() {
+        const isTank = localPlayer.vehicleType === 'tank';
+        settings.cockpitView = false;
+        document.getElementById('sniper-overlay').style.display = 'none';
+
+        document.getElementById('hud-label-1').textContent = isTank ? 'SPD' : 'IAS';
+        document.getElementById('hud-label-2').textContent = isTank ? 'GEAR' : 'ALT';
+        document.getElementById('hud-label-3').textContent = isTank ? 'SHELL' : 'THR';
+
+        document.getElementById('hud-bar1-label').textContent = isTank ? '120MM CANNON BREECH' : 'ENGINE TEMP';
+        document.getElementById('hud-bar2-label').textContent = isTank ? 'COMPOSITE ARMOR' : 'AIRFRAME INTEGRITY';
+        document.getElementById('tank-compass-wrap').style.display = isTank ? 'flex' : 'none';
+
+        document.getElementById('pitch-ladder').style.display = isTank ? 'none' : 'block';
+        document.getElementById('flight-warning').style.display = 'none';
+
+        const camPill = document.getElementById('pill-camera');
+        const mousePill = document.getElementById('pill-mouse');
+        const ring = document.getElementById('mouse-aim-ring');
+
+        if (isTank) {
+          camPill.textContent = 'OPTICS: 3RD PERSON [V]';
+          camPill.classList.remove('active');
+          mousePill.style.display = 'none';
+          ring.style.display = 'block';
+          document.getElementById('hud-ordnance-line1').innerHTML =
+            `SMOKE SCREEN [SHIFT]: <span id="hud-missile-status" class="missile-ready">2 CHARGES</span>`;
+          document.getElementById('hud-ordnance-line2').innerHTML =
+            `[LMB/SPACE] 120mm APHE &nbsp;|&nbsp; [RMB/F] Roof AA MG &nbsp;|&nbsp; [V] Sniper Zoom`;
+        } else {
+          camPill.textContent = 'VIEW: CHASE [V]';
+          camPill.classList.remove('active');
+          mousePill.style.display = 'inline-block';
+          mousePill.textContent = settings.mouseAim ? 'MOUSE-AIM: ON [F]' : 'MOUSE-AIM: OFF [F]';
+          mousePill.classList.toggle('active', settings.mouseAim);
+          ring.style.display = settings.mouseAim ? 'block' : 'none';
+          document.getElementById('hud-ordnance-line1').innerHTML =
+            `AIM-9 SEEKER [M / RMB]: <span id="hud-missile-status" class="missile-ready">READY</span>`;
+          document.getElementById('hud-ordnance-line2').innerHTML =
+            `[C] Free-Look &nbsp;|&nbsp; [TAB] Scoreboard &nbsp;|&nbsp; [SHIFT] WEP`;
+        }
+      }
+
+      function spawnLocalPlayer() {
+        const isRed = localPlayer.team === 'red';
+        const isTank = localPlayer.vehicleType === 'tank';
+
+        playerPlaneObj.mesh.visible = !isTank;
+        playerTankObj.mesh.visible = isTank;
+
+        if (isTank) {
+          const spawnX = (Math.random() - 0.5) * 320;
+          const spawnZ = isRed ? 540 : -540;
+          const spawnY = getTerrainHeight(spawnX, spawnZ);
+
+          localPlayer.pos.set(spawnX, spawnY, spawnZ);
+          localPlayer.tankHeading = isRed ? 0 : Math.PI;
+          localPlayer.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), localPlayer.tankHeading);
+          localPlayer.tankSpeed = 0;
+          localPlayer.turretYaw = 0;
+          localPlayer.barrelPitch = 0.04;
+          localPlayer.cannonReload = 0;
+          localPlayer.smokeCharges = 2;
+          localPlayer.smokeActiveTimer = 0;
+          localPlayer.health = 100;
+          localPlayer.alive = true;
+          localPlayer.lastDamageAttacker = null;
+
+          playerTankObj.mesh.position.copy(localPlayer.pos);
+          playerTankObj.mesh.quaternion.copy(localPlayer.quat);
+          playerTankObj.turret.rotation.y = 0;
+        } else {
+          const spreadX = (Math.random() - 0.5) * 480;
+          const spawnZ = isRed ? 1250 : -1250;
+          const spawnY = 360 + Math.random() * 80;
+
+          localPlayer.pos.set(spreadX, spawnY, spawnZ);
+          localPlayer.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), isRed ? 0 : Math.PI);
+          localPlayer.angVel.set(0, 0, 0);
+          localPlayer.throttle = 0.8;
+          localPlayer.speed = 125;
+          localPlayer.engineTemp = 75;
+          localPlayer.overheated = false;
+          localPlayer.health = 100;
+          localPlayer.missileCooldown = 0;
+          localPlayer.alive = true;
+          localPlayer.lastDamageAttacker = null;
+
+          playerPlaneObj.mesh.position.copy(localPlayer.pos);
+          playerPlaneObj.mesh.quaternion.copy(localPlayer.quat);
+        }
+
+        adaptHudForVehicle();
+        document.getElementById('respawn-overlay').style.display = 'none';
+        syncLocalPlayerState(true);
+      }
+
+      // =========================================================================
+      // 11. UI & INPUT CONTROLS
+      // =========================================================================
+      function updateHangarPreviewLabels() {
+        const isRed = localPlayer.team === 'red';
+        const isTank = localPlayer.vehicleType === 'tank';
+        const titleEl = document.getElementById('hangar-aircraft-title');
+        const subEl = document.getElementById('hangar-aircraft-sub');
+        const gridEl = document.getElementById('hangar-controls-grid');
+        const planeModeGroup = document.getElementById('plane-mode-group');
+        const takeoffBtn = document.getElementById('btn-takeoff');
+
+        playerPlaneObj.mesh.visible = !isTank;
+        playerTankObj.mesh.visible = isTank;
+        planeModeGroup.style.display = isTank ? 'none' : 'block';
+        takeoffBtn.textContent = isTank ? 'DEPLOY ARMOR' : 'TAKE OFF';
+
+        if (isTank) {
+          titleEl.textContent = isRed ? 'T-90A CRIMSON MAIN BATTLE TANK' : 'M1A2 COBALT ABRAMS MBT';
+          subEl.textContent = 'ARMAMENT: 120MM SMOOTHBORE CANNON + ROOF AA HMG + SMOKE';
+          gridEl.innerHTML = `
+            <div class="ctrl-item"><span>Drive / Reverse</span> <span class="kbd">W / S</span></div>
+            <div class="ctrl-item"><span>Steer Hull</span> <span class="kbd">A / D</span></div>
+            <div class="ctrl-item"><span>Turret & Elevation</span> <span class="kbd">MOUSE</span></div>
+            <div class="ctrl-item"><span>120mm Main Cannon</span> <span class="kbd">LMB / SPACE</span></div>
+            <div class="ctrl-item"><span>Roof Anti-Air MG</span> <span class="kbd">RMB / F</span></div>
+            <div class="ctrl-item"><span>Sniper Zoom / Smoke</span> <span class="kbd">V / SHIFT</span></div>
+          `;
+        } else {
+          titleEl.textContent = isRed ? 'P-51D CRIMSON INTERCEPTOR' : 'F4U COBALT CORSAIR';
+          subEl.textContent = 'ARMAMENT: 4x 20MM CANNONS + 2x AIM-9 HEATSEEKERS';
+          gridEl.innerHTML = `
+            <div class="ctrl-item"><span>Pitch / Roll</span> <span class="kbd">W/S & A/D</span></div>
+            <div class="ctrl-item"><span>Rudder Yaw</span> <span class="kbd">Q / E</span></div>
+            <div class="ctrl-item"><span>Throttle / WEP</span> <span class="kbd">SHIFT / CTRL</span></div>
+            <div class="ctrl-item"><span>20mm Cannons</span> <span class="kbd">SPACE / LMB</span></div>
+            <div class="ctrl-item"><span>A2A / A2G Missile</span> <span class="kbd">M / RMB</span></div>
+            <div class="ctrl-item"><span>Cockpit / Free-Look</span> <span class="kbd">V / C</span></div>
+          `;
+        }
+      }
+
+      document.querySelectorAll('.team-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.team-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          localPlayer.team = btn.dataset.team;
+          rebuildPlayerVehicles(localPlayer.team);
+          updateHangarPreviewLabels();
+        });
+      });
+
+      document.querySelectorAll('[data-vehicle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-vehicle]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          localPlayer.vehicleType = btn.dataset.vehicle;
+          updateHangarPreviewLabels();
+        });
+      });
+
+      document.querySelectorAll('[data-respawn-veh]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-respawn-veh]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          localPlayer.vehicleType = btn.dataset.respawnVeh;
+        });
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          settings.mouseAim = btn.dataset.mode === 'mouse';
+        });
+      });
+
+      document.getElementById('btn-takeoff').addEventListener('click', () => {
+        const rawName = document.getElementById('nickname-input').value.trim();
+        localPlayer.nickname = rawName || ('Cmdr_' + Math.floor(100 + Math.random() * 899));
+
+        sound.init();
+        rebuildPlayerVehicles(localPlayer.team);
+
+        if (playersRef) {
+          myPlayerRef = playersRef.child(localPlayer.id);
+          myPlayerRef.onDisconnect().remove();
+        }
+
+        localPlayer.inGame = true;
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('hud').style.display = 'block';
+
+        setupMultiplayerListeners();
+        spawnLocalPlayer();
+      });
+
+      document.getElementById('btn-respawn').addEventListener('click', () => {
+        if (!localPlayer.alive) spawnLocalPlayer();
+      });
+
+      function toggleCameraView() {
+        settings.cockpitView = !settings.cockpitView;
+        const pill = document.getElementById('pill-camera');
+        if (localPlayer.vehicleType === 'tank') {
+          pill.textContent = settings.cockpitView ? 'OPTICS: GUNNER ZOOM [V]' : 'OPTICS: 3RD PERSON [V]';
+          document.getElementById('sniper-overlay').style.display = settings.cockpitView ? 'block' : 'none';
+        } else {
+          pill.textContent = settings.cockpitView ? 'VIEW: COCKPIT [V]' : 'VIEW: CHASE [V]';
+        }
+        pill.classList.toggle('active', settings.cockpitView);
+      }
+
+      function toggleMouseAim() {
+        if (localPlayer.vehicleType === 'tank') return;
+        settings.mouseAim = !settings.mouseAim;
+        const pill = document.getElementById('pill-mouse');
+        const ring = document.getElementById('mouse-aim-ring');
+        pill.textContent = settings.mouseAim ? 'MOUSE-AIM: ON [F]' : 'MOUSE-AIM: OFF [F]';
+        pill.classList.toggle('active', settings.mouseAim);
+        ring.style.display = settings.mouseAim ? 'block' : 'none';
+      }
+
+      document.getElementById('pill-camera').addEventListener('click', toggleCameraView);
+      document.getElementById('pill-mouse').addEventListener('click', toggleMouseAim);
+      document.getElementById('pill-sound').addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        document.getElementById('pill-sound').textContent = sound.enabled ? 'AUDIO: ON' : 'AUDIO: MUTED';
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        input.keys[e.code] = true;
+
+        if (e.code === 'Tab') {
+          e.preventDefault();
+          document.getElementById('scoreboard-overlay').style.display = 'flex';
+        } else if (e.code === 'KeyV' && localPlayer.inGame) {
+          toggleCameraView();
+        } else if (e.code === 'KeyF' && localPlayer.inGame) {
+          if (localPlayer.vehicleType === 'plane') toggleMouseAim();
+        } else if (e.code === 'KeyM' && localPlayer.inGame && localPlayer.vehicleType === 'plane') {
+          launchMissile();
+        } else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && localPlayer.inGame && localPlayer.vehicleType === 'tank') {
+          deployTankSmoke();
+        } else if (e.code === 'KeyR' && !localPlayer.alive && localPlayer.inGame) {
+          spawnLocalPlayer();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        input.keys[e.code] = false;
+        if (e.code === 'Tab') {
+          e.preventDefault();
+          document.getElementById('scoreboard-overlay').style.display = 'none';
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        input.mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        input.mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+
+        if (settings.mouseAim || localPlayer.vehicleType === 'tank') {
+          const ring = document.getElementById('mouse-aim-ring');
+          ring.style.left = e.clientX + 'px';
+          ring.style.top = e.clientY + 'px';
+        }
+      });
+
+      window.addEventListener('mousedown', (e) => {
+        if (!localPlayer.inGame) return;
+        if (e.button === 0) {
+          input.mouseDown = true;
+          if (localPlayer.vehicleType === 'tank') fireTankCannon();
+        }
+        if (e.button === 2) {
+          input.rightMouseDown = true;
+          if (localPlayer.vehicleType === 'plane') launchMissile();
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) input.mouseDown = false;
+        if (e.button === 2) input.rightMouseDown = false;
+      });
+
+      window.addEventListener('contextmenu', (e) => {
+        if (localPlayer.inGame) e.preventDefault();
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================================
+      // 12. TARGETING RETICLE, LEAD PIPPER, RADAR & SCOREBOARD
+      // =========================================================================
+      function addKillFeedEntry(killerName, killerTeam, victimName, victimTeam) {
+        const feed = document.getElementById('kill-feed');
+        const entry = document.createElement('div');
+        entry.className = 'kill-entry';
+
+        const kClass = killerTeam === 'red' ? 'tag-red' : (killerTeam === 'blue' ? 'tag-blue' : 'tag-ai');
+        const vClass = victimTeam === 'red' ? 'tag-red' : (victimTeam === 'blue' ? 'tag-blue' : 'tag-ai');
+
+        if (killerTeam === 'neutral') {
+          entry.innerHTML = `<span class="${vClass}">${escapeHtml(victimName)}</span> crashed into terrain`;
+        } else {
+          entry.innerHTML = `<span class="${kClass}">${escapeHtml(killerName)}</span> destroyed <span class="${vClass}">${escapeHtml(victimName)}</span>`;
+        }
+
+        feed.appendChild(entry);
+        while (feed.children.length > 5) feed.removeChild(feed.firstChild);
+        setTimeout(() => { if (entry.parentNode) entry.remove(); }, 8000);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function updateScoreboard(allPlayers) {
+        const tbody = document.getElementById('sb-tbody');
+        const list = Object.keys(allPlayers).map(id => ({ id, ...allPlayers[id] }));
+        list.sort((a, b) => (b.score || 0) - (a.score || 0));
+
+        document.getElementById('sb-player-count').textContent = `${list.length} UNIT${list.length === 1 ? '' : 'S'} ONLINE`;
+
+        tbody.innerHTML = list.map(p => {
+          const isMe = p.id === localPlayer.id;
+          const teamLabel = p.team === 'red'
+            ? '<span class="tag-red">RED FALCONS</span>'
+            : '<span class="tag-blue">BLUE EAGLES</span>';
+          const classLabel = p.vehicleType === 'tank' ? 'MBT TANK' : 'FIGHTER';
+          const status = p.alive !== false
+            ? '<span style="color:#58ff7a">ACTIVE</span>'
+            : '<span style="color:#ff3b4e">DESTROYED</span>';
+
+          return `
+            <tr class="${isMe ? 'sb-row-me' : ''}">
+              <td>${teamLabel}</td>
+              <td style="color:#ffbe3b">${classLabel}</td>
+              <td>${escapeHtml(p.nickname || 'Cmdr')} ${isMe ? '(YOU)' : ''}</td>
+              <td>${p.kills || 0}</td>
+              <td>${p.deaths || 0}</td>
+              <td><strong>${p.score || 0}</strong></td>
+              <td>${status}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function projectToScreen(worldVec) {
+        const v = worldVec.clone().project(camera);
+        if (v.z > 1) return null;
+        return {
+          x: (v.x * 0.5 + 0.5) * window.innerWidth,
+          y: (-v.y * 0.5 + 0.5) * window.innerHeight
+        };
+      }
+
+      function updateTargetingAndLeadPipper(dt) {
+        const targetBox = document.getElementById('target-box');
+        const targetLabel = document.getElementById('target-box-label');
+        const leadPipper = document.getElementById('lead-pipper');
+        const lockDiamond = document.getElementById('missile-lock-diamond');
+
+        if (!localPlayer.alive) {
+          targetBox.style.display = 'none';
+          leadPipper.style.display = 'none';
+          lockDiamond.style.display = 'none';
+          return;
+        }
+
+        // Determine forward look vector (Plane nose or Tank barrel)
+        const forward = new THREE.Vector3(0, 0, -1);
+        if (localPlayer.vehicleType === 'tank') {
+          const barrelQuat = new THREE.Quaternion();
+          playerTankObj.barrelPivot.getWorldQuaternion(barrelQuat);
+          forward.applyQuaternion(barrelQuat);
+        } else {
+          forward.applyQuaternion(localPlayer.quat);
+        }
+
+        let bestTarget = null;
+        let bestScore = Infinity;
+
+        const candidates = [];
+        for (const [pid, remote] of remotePlayers.entries()) {
+          if (remote.data.alive !== false && remote.data.team !== localPlayer.team) {
+            candidates.push({
+              id: pid,
+              name: remote.data.nickname || 'Enemy',
+              pos: remote.mesh.position,
+              quat: remote.mesh.quaternion,
+              speed: remote.data.speed || 60
+            });
+          }
+        }
+        aiDrones.forEach(ai => {
+          if (ai.alive) {
+            candidates.push({ id: ai.id, name: ai.nickname, pos: ai.pos, quat: ai.quat, speed: ai.speed });
+          }
+        });
+        aiTanks.forEach(t => {
+          if (t.alive && t.team !== localPlayer.team) {
+            candidates.push({ id: t.id, name: t.nickname, pos: t.pos, quat: t.quat, speed: 18 });
+          }
+        });
+
+        candidates.forEach(cand => {
+          const toTarget = cand.pos.clone().sub(localPlayer.pos);
+          const dist = toTarget.length();
+          if (dist > 1400) return;
+          const angle = forward.angleTo(toTarget.normalize());
+          if (angle < 0.55) {
+            const score = dist * (0.4 + angle * 2);
+            if (score < bestScore) {
+              bestScore = score;
+              bestTarget = { ...cand, dist, angle };
+            }
+          }
+        });
+
+        if (!bestTarget) {
+          targetBox.style.display = 'none';
+          leadPipper.style.display = 'none';
+          lockDiamond.style.display = 'none';
+          localPlayer.lockProgress = 0;
+          localPlayer.lockedTargetId = null;
+          return;
+        }
+
+        const screenPos = projectToScreen(bestTarget.pos.clone().add(new THREE.Vector3(0, 1.8, 0)));
+        if (!screenPos) {
+          targetBox.style.display = 'none';
+          leadPipper.style.display = 'none';
+          lockDiamond.style.display = 'none';
+          return;
+        }
+
+        targetBox.style.display = 'block';
+        targetBox.style.left = screenPos.x + 'px';
+        targetBox.style.top = screenPos.y + 'px';
+        targetLabel.textContent = `${bestTarget.name} [${Math.round(bestTarget.dist)}m]`;
+
+        // Lead Indicator Pipper
+        if (bestTarget.dist < 900) {
+          const projSpeed = localPlayer.vehicleType === 'tank' ? 320 : (localPlayer.speed + 360);
+          const timeToImpact = bestTarget.dist / projSpeed;
+          const targetVel = new THREE.Vector3(0, 0, -1).applyQuaternion(bestTarget.quat).multiplyScalar(bestTarget.speed);
+          const predictedPos = bestTarget.pos.clone().addScaledVector(targetVel, timeToImpact);
+          const leadScreen = projectToScreen(predictedPos);
+          if (leadScreen) {
+            leadPipper.style.display = 'block';
+            leadPipper.style.left = leadScreen.x + 'px';
+            leadPipper.style.top = leadScreen.y + 'px';
+          } else {
+            leadPipper.style.display = 'none';
+          }
+        } else {
+          leadPipper.style.display = 'none';
+        }
+
+        // Plane Heat-Seeker Missile Lock-On
+        if (localPlayer.vehicleType === 'plane' && localPlayer.missileCooldown <= 0 && bestTarget.angle < 0.22 && bestTarget.dist < 1200) {
+          if (localPlayer.lockedTargetId === bestTarget.id) {
+            localPlayer.lockProgress = Math.min(1, localPlayer.lockProgress + dt * 0.85);
+          } else {
+            localPlayer.lockedTargetId = bestTarget.id;
+            localPlayer.lockProgress = 0.2;
+          }
+
+          lockDiamond.style.display = 'block';
+          lockDiamond.style.left = screenPos.x + 'px';
+          lockDiamond.style.top = screenPos.y + 'px';
+
+          const isLocked = localPlayer.lockProgress >= 0.85;
+          lockDiamond.classList.toggle('locked', isLocked);
+          sound.playLockTone(isLocked);
+        } else {
+          lockDiamond.style.display = 'none';
+          localPlayer.lockProgress = 0;
+          localPlayer.lockedTargetId = null;
+        }
+      }
+
+      const radarCanvas = document.getElementById('radar-canvas');
+      const radarCtx = radarCanvas.getContext('2d');
+
+      function drawRadar() {
+        const w = radarCanvas.width;
+        const h = radarCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        const maxRange = 2200;
+
+        radarCtx.clearRect(0, 0, w, h);
+
+        radarCtx.strokeStyle = 'rgba(88, 255, 122, 0.22)';
+        radarCtx.lineWidth = 1;
+        [0.33, 0.66, 1.0].forEach(r => {
+          radarCtx.beginPath();
+          radarCtx.arc(cx, cy, (cx - 4) * r, 0, Math.PI * 2);
+          radarCtx.stroke();
+        });
+
+        radarCtx.beginPath();
+        radarCtx.moveTo(cx, 4); radarCtx.lineTo(cx, h - 4);
+        radarCtx.moveTo(4, cy); radarCtx.lineTo(w - 4, cy);
+        radarCtx.stroke();
+
+        // Heading reference: Tank turret or Plane nose
+        let heading = 0;
+        if (localPlayer.vehicleType === 'tank') {
+          heading = localPlayer.tankHeading + localPlayer.turretYaw;
+        } else {
+          const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(localPlayer.quat);
+          heading = Math.atan2(-forward.x, -forward.z);
+        }
+
+        const cos = Math.cos(-heading);
+        const sin = Math.sin(-heading);
+        const scale = (cx - 8) / maxRange;
+
+        const worldToRadar = (wx, wz) => {
+          const dx = wx - localPlayer.pos.x;
+          const dz = wz - localPlayer.pos.z;
+          const rx = dx * cos - dz * sin;
+          const rz = dx * sin + dz * cos;
+          const dist = Math.sqrt(rx * rx + rz * rz);
+          const clamped = Math.min(dist, maxRange);
+          return {
+            px: cx + (rx / (dist || 1)) * clamped * scale,
+            py: cy + (rz / (dist || 1)) * clamped * scale
+          };
+        };
+
+        // Plot Capture Zones A, B, C
+        radarCtx.font = 'bold 10px monospace';
+        radarCtx.textAlign = 'center';
+        radarCtx.textBaseline = 'middle';
+        captureZones.forEach(z => {
+          const { px, py } = worldToRadar(z.x, z.z);
+          radarCtx.fillStyle = z.owner === 'red' ? '#ff3b4e' : (z.owner === 'blue' ? '#3ba4ff' : '#ffffff');
+          radarCtx.fillText(z.id, px, py);
+        });
+
+        // Plot Vehicles (Circles = Planes, Squares = Tanks)
+        const plotUnit = (wx, wz, color, isTank) => {
+          const { px, py } = worldToRadar(wx, wz);
+          radarCtx.fillStyle = color;
+          if (isTank) {
+            radarCtx.fillRect(px - 3.5, py - 3.5, 7, 7);
+          } else {
+            radarCtx.beginPath();
+            radarCtx.arc(px, py, 3.8, 0, Math.PI * 2);
+            radarCtx.fill();
+          }
+        };
+
+        for (const [, remote] of remotePlayers.entries()) {
+          if (remote.data.alive === false) continue;
+          plotUnit(
+            remote.mesh.position.x,
+            remote.mesh.position.z,
+            remote.data.team === 'red' ? '#ff3b4e' : '#3ba4ff',
+            remote.data.vehicleType === 'tank'
+          );
+        }
+
+        aiDrones.forEach(ai => {
+          if (ai.alive) plotUnit(ai.pos.x, ai.pos.z, '#ffbe3b', false);
+        });
+
+        aiTanks.forEach(t => {
+          if (t.alive) plotUnit(t.pos.x, t.pos.z, t.team === 'red' ? '#ff3b4e' : '#3ba4ff', true);
+        });
+
+        // Self marker
+        radarCtx.fillStyle = '#58ff7a';
+        radarCtx.beginPath();
+        radarCtx.moveTo(cx, cy - 6);
+        radarCtx.lineTo(cx - 4, cy + 4);
+        radarCtx.lineTo(cx + 4, cy + 4);
+        radarCtx.closePath();
+        radarCtx.fill();
+
+        const deg = Math.round(((-heading * 180 / Math.PI) + 360) % 360);
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        document.getElementById('heading-readout').textContent = `HDG ${String(deg).padStart(3, '0')}° ${dirs[Math.round(deg / 45) % 8]}`;
+      }
+
+      // =========================================================================
+      // 13. MAIN PHYSICS LOOP (PLANE FLIGHT + TANK GROUND DRIVE)
+      // =========================================================================
+      const clock = new THREE.Clock();
+      const camPosSmooth = new THREE.Vector3();
+      const camLookSmooth = new THREE.Vector3();
+
+      function updateTankPhysics(dt) {
+        if (!localPlayer.alive) return;
+
+        // 1. Cooldowns & Smoke Screen
+        if (localPlayer.cannonReload > 0) localPlayer.cannonReload = Math.max(0, localPlayer.cannonReload - dt);
+        if (localPlayer.smokeCooldown > 0) localPlayer.smokeCooldown = Math.max(0, localPlayer.smokeCooldown - dt);
+        if (localPlayer.smokeActiveTimer > 0) localPlayer.smokeActiveTimer = Math.max(0, localPlayer.smokeActiveTimer - dt);
+
+        // Barrel Recoil Recovery
+        if (localPlayer.recoilOffset > 0) {
+          localPlayer.recoilOffset = Math.max(0, localPlayer.recoilOffset - dt * 2.2);
+          playerTankObj.barrel.position.z = -2.7 + localPlayer.recoilOffset;
+        }
+
+        // 2. Drive & Steering Inputs
+        let driveInput = 0;
+        let steerInput = 0;
+        if (input.keys['KeyW'] || input.keys['ArrowUp']) driveInput += 1;
+        if (input.keys['KeyS'] || input.keys['ArrowDown']) driveInput -= 1;
+        if (input.keys['KeyA'] || input.keys['ArrowLeft']) steerInput += 1;
+        if (input.keys['KeyD'] || input.keys['ArrowRight']) steerInput -= 1;
+
+        const maxForward = 24; // ~86 km/h
+        const maxReverse = -11;
+        const targetSpeed = driveInput > 0 ? maxForward : (driveInput < 0 ? maxReverse : 0);
+        localPlayer.tankSpeed = THREE.MathUtils.lerp(localPlayer.tankSpeed, targetSpeed, dt * (driveInput !== 0 ? 2.8 : 4.2));
+
+        // Pivot steering (works even at zero speed like modern neutral-steer MBT)
+        const turnRate = 1.35 * (driveInput < 0 ? -1 : 1);
+        localPlayer.tankHeading += steerInput * turnRate * dt;
+
+        // Move along ground
+        const moveX = -Math.sin(localPlayer.tankHeading) * localPlayer.tankSpeed * dt;
+        const moveZ = -Math.cos(localPlayer.tankHeading) * localPlayer.tankSpeed * dt;
+
+        const boundary = WORLD_SIZE * 0.45;
+        localPlayer.pos.x = THREE.MathUtils.clamp(localPlayer.pos.x + moveX, -boundary, boundary);
+        localPlayer.pos.z = THREE.MathUtils.clamp(localPlayer.pos.z + moveZ, -boundary, boundary);
+        localPlayer.pos.y = getTerrainHeight(localPlayer.pos.x, localPlayer.pos.z);
+
+        // Align Hull with Terrain Slope Normal + Heading
+        const upNormal = getTerrainNormal(localPlayer.pos.x, localPlayer.pos.z);
+        const forwardFlat = new THREE.Vector3(-Math.sin(localPlayer.tankHeading), 0, -Math.cos(localPlayer.tankHeading));
+        const rightDir = new THREE.Vector3().crossVectors(forwardFlat, upNormal).normalize();
+        const alignedForward = new THREE.Vector3().crossVectors(upNormal, rightDir).normalize();
+
+        const rotMat = new THREE.Matrix4().makeBasis(rightDir, upNormal, alignedForward.clone().negate());
+        const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMat);
+        localPlayer.quat.slerp(targetQuat, Math.min(1, dt * 12));
+
+        playerTankObj.mesh.position.copy(localPlayer.pos);
+        playerTankObj.mesh.quaternion.copy(localPlayer.quat);
+
+        // 3. Turret Rotation & Gun Elevation via Mouse
+        if (!input.keys['KeyC']) {
+          const desiredTurretYaw = -input.mouseX * Math.PI;
+          let diff = desiredTurretYaw - localPlayer.turretYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          localPlayer.turretYaw += THREE.MathUtils.clamp(diff, -2.4 * dt, 2.4 * dt);
+
+          const desiredPitch = THREE.MathUtils.clamp(-input.mouseY * 0.42, -0.14, 0.48);
+          localPlayer.barrelPitch = THREE.MathUtils.lerp(localPlayer.barrelPitch, desiredPitch, dt * 6);
+        }
+
+        playerTankObj.turret.rotation.y = localPlayer.turretYaw;
+        playerTankObj.barrelPivot.rotation.x = localPlayer.barrelPitch;
+
+        // 4. Exhaust & Track Dust Trails
+        if (Math.abs(localPlayer.tankSpeed) > 3) {
+          localPlayer.contrailTimer += dt;
+          if (localPlayer.contrailTimer >= 0.08) {
+            localPlayer.contrailTimer = 0;
+            const rearPos = localPlayer.pos.clone().add(new THREE.Vector3(0, 0.6, 3.8).applyQuaternion(localPlayer.quat));
+            spawnParticle(rearPos, new THREE.Vector3((Math.random() - 0.5) * 3, 2.2, (Math.random() - 0.5) * 3), 0x8a7e66, 1.3, 0.5, -1);
+          }
+        }
+
+        if (localPlayer.health < 45) {
+          localPlayer.smokeTimer += dt;
+          if (localPlayer.smokeTimer >= 0.05) {
+            localPlayer.smokeTimer = 0;
+            spawnParticle(localPlayer.pos.clone().add(new THREE.Vector3(0, 2.2, 1.5)), new THREE.Vector3(0, 3, 0), 0x222222, 1.7, 0.9, -1);
+          }
+        }
+
+        // 5. Weapons Firing (Space = Main Cannon, F or Right Click = Roof AA MG)
+        if (input.keys['Space']) fireTankCannon();
+        if (input.keys['KeyF'] || input.rightMouseDown) fireTankCoaxMg();
+
+        // 6. Update Tank HUD
+        const kmh = Math.round(Math.abs(localPlayer.tankSpeed) * 3.6);
+        document.getElementById('hud-speed').textContent = `${kmh} km/h`;
+        document.getElementById('hud-speed').className = 'tele-val';
+
+        const gear = localPlayer.tankSpeed < -1 ? 'R' : (kmh < 2 ? 'N' : `D${Math.min(6, Math.ceil(kmh / 14))}`);
+        document.getElementById('hud-alt').textContent = gear;
+        document.getElementById('hud-alt').className = 'tele-val';
+
+        const isReady = localPlayer.cannonReload <= 0;
+        const thrEl = document.getElementById('hud-thr');
+        thrEl.textContent = isReady ? 'LOADED' : `${localPlayer.cannonReload.toFixed(1)}s`;
+        thrEl.className = 'tele-val' + (isReady ? '' : ' warn');
+
+        const reloadPct = isReady ? 100 : Math.round((1 - localPlayer.cannonReload / localPlayer.cannonReloadMax) * 100);
+        document.getElementById('hud-temp-text').textContent = `${reloadPct}%`;
+        const tempBar = document.getElementById('hud-temp-bar');
+        tempBar.style.width = `${reloadPct}%`;
+        tempBar.style.backgroundColor = isReady ? '#58ff7a' : '#ffbe3b';
+
+        const hp = Math.round(localPlayer.health);
+        document.getElementById('hud-hp-text').textContent = `${hp}%`;
+        const hpBar = document.getElementById('hud-hp-bar');
+        hpBar.style.width = `${hp}%`;
+        hpBar.style.backgroundColor = hp > 50 ? '#58ff7a' : (hp > 25 ? '#ffbe3b' : '#ff3b4e');
+
+        const mStat = document.getElementById('hud-missile-status');
+        mStat.textContent = `${localPlayer.smokeCharges} CHARGES`;
+        mStat.className = localPlayer.smokeCharges > 0 ? 'missile-ready' : 'missile-reloading';
+
+        // Rotate HUD Hull & Turret Icons
+        const hullDeg = -(localPlayer.tankHeading * 180) / Math.PI;
+        const turretDeg = -((localPlayer.tankHeading + localPlayer.turretYaw) * 180) / Math.PI;
+        document.getElementById('tank-hull-icon').setAttribute('transform', `translate(22,22) rotate(${hullDeg})`);
+        document.getElementById('tank-turret-icon').setAttribute('transform', `translate(22,22) rotate(${turretDeg})`);
+
+        sound.updateEngine(0.35 + (Math.abs(localPlayer.tankSpeed) / maxForward) * 0.5, Math.abs(localPlayer.tankSpeed), localPlayer.alive);
+        syncLocalPlayerState(false);
+      }
+
+      function updateFlightPhysics(dt) {
+        if (!localPlayer.alive) return;
+
+        if (localPlayer.missileCooldown > 0) {
+          localPlayer.missileCooldown = Math.max(0, localPlayer.missileCooldown - dt);
+        }
+
+        const maxAllowedThrottle = localPlayer.overheated ? 0.95 : 1.15;
+        if (input.keys['ShiftLeft'] || input.keys['ShiftRight']) {
+          localPlayer.throttle = Math.min(maxAllowedThrottle, localPlayer.throttle + dt * 0.55);
+        }
+        if (input.keys['ControlLeft'] || input.keys['ControlRight']) {
+          localPlayer.throttle = Math.max(0.15, localPlayer.throttle - dt * 0.55);
+        }
+
+        if (localPlayer.throttle > 1.0) {
+          localPlayer.engineTemp = Math.min(135, localPlayer.engineTemp + dt * 11.5);
+          if (localPlayer.engineTemp >= 130) {
+            localPlayer.overheated = true;
+            localPlayer.throttle = 0.95;
+          }
+        } else {
+          localPlayer.engineTemp = Math.max(68, localPlayer.engineTemp - dt * 7.5);
+          if (localPlayer.engineTemp <= 98) {
+            localPlayer.overheated = false;
+          }
+        }
+
+        let pitchInput = 0;
+        let rollInput = 0;
+        let yawInput = 0;
+
+        if (input.keys['KeyW'] || input.keys['ArrowUp']) pitchInput -= 1;
+        if (input.keys['KeyS'] || input.keys['ArrowDown']) pitchInput += 1;
+        if (input.keys['KeyA'] || input.keys['ArrowLeft']) rollInput += 1;
+        if (input.keys['KeyD'] || input.keys['ArrowRight']) rollInput -= 1;
+        if (input.keys['KeyQ']) yawInput += 1;
+        if (input.keys['KeyE']) yawInput -= 1;
+
+        if (settings.mouseAim && pitchInput === 0 && rollInput === 0 && !input.keys['KeyC']) {
+          const deadzone = 0.04;
+          const mx = Math.abs(input.mouseX) > deadzone ? input.mouseX : 0;
+          const my = Math.abs(input.mouseY) > deadzone ? input.mouseY : 0;
+
+          pitchInput = THREE.MathUtils.clamp(-my * 1.5, -1, 1);
+
+          const rightVec = new THREE.Vector3(1, 0, 0).applyQuaternion(localPlayer.quat);
+          const currentBank = Math.asin(THREE.MathUtils.clamp(rightVec.y, -1, 1));
+          const desiredBank = THREE.MathUtils.clamp(mx * 1.3, -1.2, 1.2);
+
+          rollInput = THREE.MathUtils.clamp((desiredBank - currentBank) * 1.9, -1, 1);
+          yawInput = THREE.MathUtils.clamp(-mx * 0.68, -0.65, 0.65);
+        }
+
+        const agility = THREE.MathUtils.clamp(localPlayer.speed / 105, 0.55, 1.28);
+        localPlayer.angVel.x = THREE.MathUtils.lerp(localPlayer.angVel.x, pitchInput * 1.6 * agility, dt * 6.8);
+        localPlayer.angVel.y = THREE.MathUtils.lerp(localPlayer.angVel.y, yawInput * 0.8 * agility, dt * 5.8);
+        localPlayer.angVel.z = THREE.MathUtils.lerp(localPlayer.angVel.z, rollInput * 2.75 * agility, dt * 7.8);
+
+        const rotStep = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(localPlayer.angVel.x * dt, localPlayer.angVel.y * dt, localPlayer.angVel.z * dt, 'YXZ')
+        );
+        localPlayer.quat.multiply(rotStep).normalize();
+
+        const rightWorld = new THREE.Vector3(1, 0, 0).applyQuaternion(localPlayer.quat);
+        const bankTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -rightWorld.y * 0.45 * dt);
+        localPlayer.quat.premultiply(bankTurn).normalize();
+
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(localPlayer.quat);
+        const climbSlope = forward.y;
+
+        const targetSpeed = localPlayer.minSpeed + localPlayer.throttle * (localPlayer.maxSpeed - localPlayer.minSpeed);
+        const energyDelta = (targetSpeed - localPlayer.speed) * 0.9 - climbSlope * 42;
+        localPlayer.speed = THREE.MathUtils.clamp(localPlayer.speed + energyDelta * dt, 38, localPlayer.maxSpeed + 45);
+
+        const vel = forward.clone().multiplyScalar(localPlayer.speed);
+        const stallFactor = Math.max(0, (68 - localPlayer.speed) / 30);
+        vel.y -= (4.4 + stallFactor * 27);
+
+        localPlayer.pos.addScaledVector(vel, dt);
+
+        const boundary = WORLD_SIZE * 0.48;
+        if (Math.abs(localPlayer.pos.x) > boundary || Math.abs(localPlayer.pos.z) > boundary) {
+          const toCenter = new THREE.Vector3(-localPlayer.pos.x, 0, -localPlayer.pos.z).normalize();
+          const targetQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), toCenter);
+          localPlayer.quat.slerp(targetQuat, dt * 1.6);
+        }
+        if (localPlayer.pos.y > MAX_ALTITUDE) localPlayer.pos.y = MAX_ALTITUDE;
+
+        playerPlaneObj.mesh.position.copy(localPlayer.pos);
+        playerPlaneObj.mesh.quaternion.copy(localPlayer.quat);
+        playerPlaneObj.propeller.rotation.z += (20 + localPlayer.throttle * 42) * dt;
+        playerPlaneObj.propDisc.material.opacity = THREE.MathUtils.clamp((localPlayer.throttle - 0.3) * 0.32, 0.05, 0.28);
+
+        if (localPlayer.speed > 165 || Math.abs(localPlayer.angVel.x) > 0.9) {
+          localPlayer.contrailTimer += dt;
+          if (localPlayer.contrailTimer >= 0.03) {
+            localPlayer.contrailTimer = 0;
+            [-6.8, 6.8].forEach(wx => {
+              const tipPos = localPlayer.pos.clone().add(new THREE.Vector3(wx, -0.1, -0.4).applyQuaternion(localPlayer.quat));
+              spawnParticle(tipPos, new THREE.Vector3(0, 0, 0), 0xffffff, 0.32, 0.35, 0);
+            });
+          }
+        }
+
+        if (localPlayer.health < 45) {
+          localPlayer.smokeTimer += dt;
+          if (localPlayer.smokeTimer >= 0.04) {
+            localPlayer.smokeTimer = 0;
+            spawnParticle(
+              localPlayer.pos.clone().add(new THREE.Vector3(0, 0, 2.8).applyQuaternion(localPlayer.quat)),
+              new THREE.Vector3((Math.random() - 0.5) * 4, 2, (Math.random() - 0.5) * 4),
+              localPlayer.health < 22 ? 0x1e1e1e : 0x5c5c5c,
+              1.6,
+              0.9,
+              -1
+            );
+          }
+        }
+
+        const wantFire = input.keys['Space'] || (settings.mouseAim && input.mouseDown);
+        if (wantFire) {
+          const now = performance.now();
+          if (now - localPlayer.lastFireTime >= 105) {
+            localPlayer.lastFireTime = now;
+            fireWeapons(localPlayer.pos, localPlayer.quat, localPlayer.speed, localPlayer.id, localPlayer.team, true);
+          }
+        }
+
+        const groundH = getTerrainHeight(localPlayer.pos.x, localPlayer.pos.z);
+        const agl = localPlayer.pos.y - groundH;
+
+        const warnEl = document.getElementById('flight-warning');
+        if (agl < 48 && agl > 0) {
+          warnEl.textContent = 'PULL UP // LOW ALTITUDE';
+          warnEl.style.display = 'block';
+        } else if (stallFactor > 0.35) {
+          warnEl.textContent = 'STALL WARNING // INCREASE THROTTLE';
+          warnEl.style.display = 'block';
+        } else if (localPlayer.overheated) {
+          warnEl.textContent = 'ENGINE OVERHEATED // REDUCE THRUST';
+          warnEl.style.display = 'block';
+        } else {
+          warnEl.style.display = 'none';
+        }
+
+        if (agl <= 2.3) {
+          destroyLocalPlayer('Crashed into terrain', null, 'Terrain', 'neutral');
+        }
+
+        const euler = new THREE.Euler().setFromQuaternion(localPlayer.quat, 'YXZ');
+        const ladder = document.getElementById('pitch-ladder');
+        ladder.style.transform = `translate(-50%, -50%) rotate(${-euler.z}rad) translateY(${euler.x * 110}px)`;
+
+        sound.updateEngine(localPlayer.throttle, localPlayer.speed, localPlayer.alive);
+        updateTelemetryHUD(agl);
+        syncLocalPlayerState(false);
+      }
+
+      function updateTelemetryHUD(agl) {
+        const kmh = Math.round(localPlayer.speed * 3.6);
+        const alt = Math.max(0, Math.round(agl));
+        const thr = Math.round(localPlayer.throttle * 100);
+        const hp = Math.round(localPlayer.health);
+        const temp = Math.round(localPlayer.engineTemp);
+
+        const speedEl = document.getElementById('hud-speed');
+        speedEl.textContent = `${kmh} km/h`;
+        speedEl.className = 'tele-val' + (kmh < 220 ? ' crit' : '');
+
+        const altEl = document.getElementById('hud-alt');
+        altEl.textContent = `${alt} m`;
+        altEl.className = 'tele-val' + (alt < 50 ? ' warn' : '');
+
+        const thrEl = document.getElementById('hud-thr');
+        thrEl.textContent = thr > 100 ? `WEP ${thr}%` : `${thr}%`;
+        thrEl.className = 'tele-val' + (thr > 100 ? ' wep' : '');
+
+        document.getElementById('hud-temp-text').textContent = `${temp}°C`;
+        const tempPct = THREE.MathUtils.clamp(((temp - 65) / 70) * 100, 10, 100);
+        const tempBar = document.getElementById('hud-temp-bar');
+        tempBar.style.width = `${tempPct}%`;
+        tempBar.style.backgroundColor = temp > 118 ? '#ff3b4e' : (temp > 102 ? '#ffbe3b' : '#3ba4ff');
+
+        document.getElementById('hud-hp-text').textContent = `${hp}%`;
+        const hpBar = document.getElementById('hud-hp-bar');
+        hpBar.style.width = `${hp}%`;
+        hpBar.style.backgroundColor = hp > 50 ? '#58ff7a' : (hp > 25 ? '#ffbe3b' : '#ff3b4e');
+
+        const mStat = document.getElementById('hud-missile-status');
+        if (localPlayer.missileCooldown <= 0) {
+          mStat.textContent = 'READY';
+          mStat.className = 'missile-ready';
+        } else {
+          mStat.textContent = `RELOAD ${localPlayer.missileCooldown.toFixed(1)}s`;
+          mStat.className = 'missile-reloading';
+        }
+      }
+
+      function updateCamera(dt) {
+        if (localPlayer.screenShake > 0) {
+          localPlayer.screenShake = Math.max(0, localPlayer.screenShake - dt * 1.4);
+        }
+        const shakeOffset = new THREE.Vector3(
+          (Math.random() - 0.5) * localPlayer.screenShake,
+          (Math.random() - 0.5) * localPlayer.screenShake,
+          (Math.random() - 0.5) * localPlayer.screenShake
+        );
+
+        if (localPlayer.vehicleType === 'tank') {
+          const turretWorldQuat = new THREE.Quaternion();
+          playerTankObj.barrelPivot.getWorldQuaternion(turretWorldQuat);
+
+          if (settings.cockpitView && localPlayer.alive) {
+            // Gunner Sniper Optics Zoom View
+            const gunnerPos = new THREE.Vector3(0, 0.45, -2.5);
+            playerTankObj.barrelPivot.localToWorld(gunnerPos);
+            const aimTarget = new THREE.Vector3(0, 0.45, -120);
+            playerTankObj.barrelPivot.localToWorld(aimTarget);
+
+            camera.position.copy(gunnerPos).add(shakeOffset);
+            camera.up.set(0, 1, 0);
+            camera.lookAt(aimTarget);
+            camera.fov = 26; // 2.5x Optical Sniper Zoom
+            camera.updateProjectionMatrix();
+          } else {
+            // 3rd-Person Tank Commander Camera
+            const freeYaw = input.keys['KeyC'] ? -input.mouseX * 2.5 : 0;
+            const camQuat = localPlayer.quat.clone().multiply(
+              new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), localPlayer.turretYaw + freeYaw)
+            );
+            const desiredOffset = new THREE.Vector3(0, 5.4, 14.5).applyQuaternion(camQuat);
+            const desiredPos = localPlayer.pos.clone().add(desiredOffset);
+
+            const camGround = getTerrainHeight(desiredPos.x, desiredPos.z) + 2.2;
+            if (desiredPos.y < camGround) desiredPos.y = camGround;
+
+            camPosSmooth.lerp(desiredPos, Math.min(1, dt * 12));
+            camera.position.copy(camPosSmooth).add(shakeOffset);
+
+            const lookTarget = localPlayer.pos.clone().add(new THREE.Vector3(0, 2.4, -22).applyQuaternion(camQuat));
+            camLookSmooth.lerp(lookTarget, Math.min(1, dt * 15));
+            camera.up.set(0, 1, 0);
+            camera.lookAt(camLookSmooth);
+            camera.fov = 62;
+            camera.updateProjectionMatrix();
+          }
+          return;
+        }
+
+        // Plane Camera
+        if (settings.cockpitView && localPlayer.alive) {
+          const eyeOffset = new THREE.Vector3(0, 1.2, -0.7).applyQuaternion(localPlayer.quat);
+          const lookOffset = new THREE.Vector3(0, 1.05, -60).applyQuaternion(localPlayer.quat);
+
+          camera.position.copy(localPlayer.pos).add(eyeOffset).add(shakeOffset);
+          camera.up.set(0, 1, 0).applyQuaternion(localPlayer.quat);
+          camera.lookAt(localPlayer.pos.clone().add(lookOffset));
+          camera.fov = 72;
+          camera.updateProjectionMatrix();
+        } else {
+          const freeLookYaw = input.keys['KeyC'] ? -input.mouseX * 2.2 : 0;
+          const freeLookPitch = input.keys['KeyC'] ? input.mouseY * 1.1 : 0;
+          const lookQuat = localPlayer.quat.clone().multiply(
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(freeLookPitch, freeLookYaw, 0, 'YXZ'))
+          );
+
+          const desiredOffset = new THREE.Vector3(0, 4.3, 17.5).applyQuaternion(lookQuat);
+          const desiredPos = localPlayer.pos.clone().add(desiredOffset);
+
+          const camGround = getTerrainHeight(desiredPos.x, desiredPos.z) + 2.5;
+          if (desiredPos.y < camGround) desiredPos.y = camGround;
+
+          camPosSmooth.lerp(desiredPos, Math.min(1, dt * 12));
+          camera.position.copy(camPosSmooth).add(shakeOffset);
+
+          const lookTarget = localPlayer.pos.clone().add(
+            new THREE.Vector3(0, 1.2, -35).applyQuaternion(lookQuat)
+          );
+          camLookSmooth.lerp(lookTarget, Math.min(1, dt * 16));
+
+          const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(localPlayer.quat);
+          camera.up.lerp(planeUp, Math.min(1, dt * 6));
+          camera.lookAt(camLookSmooth);
+
+          const targetFov = 62 + (localPlayer.speed / localPlayer.maxSpeed) * 16;
+          camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 4);
+          camera.updateProjectionMatrix();
+        }
+      }
+
+      function updateRemotePlanesAndTanks(dt) {
+        for (const [, remote] of remotePlayers.entries()) {
+          if (remote.data.alive === false) continue;
+
+          remote.mesh.position.lerp(remote.targetPos, Math.min(1, dt * 12));
+          remote.mesh.quaternion.slerp(remote.targetQuat, Math.min(1, dt * 12));
+
+          if (remote.data.vehicleType === 'tank') {
+            remote.tankObj.turret.rotation.y = THREE.MathUtils.lerp(
+              remote.tankObj.turret.rotation.y,
+              remote.targetTurretYaw,
+              Math.min(1, dt * 10)
+            );
+          } else {
+            remote.planeObj.propeller.rotation.z += 44 * dt;
+          }
+
+          if ((remote.data.health ?? 100) < 45) {
+            remote.smokeTimer += dt;
+            if (remote.smokeTimer >= 0.05) {
+              remote.smokeTimer = 0;
+              spawnParticle(remote.mesh.position.clone().add(new THREE.Vector3(0, 2, 0)), new THREE.Vector3(0, 2, 0), 0x3a3a3a, 1.5, 0.85, -1);
+            }
+          }
+        }
+      }
+
+      function damageAiUnit(unit, amount, listType) {
+        if (!unit.alive) return;
+        unit.health = Math.max(0, unit.health - amount);
+        triggerHitMarker();
+
+        if (unit.health <= 0) {
+          unit.alive = false;
+          unit.respawnTimer = 11.0;
+          unit.mesh.visible = false;
+          spawnExplosion(unit.pos, true);
+          localPlayer.kills += 1;
+          localPlayer.score += 100;
+          showCombatBanner(`${unit.nickname} DESTROYED +100`);
+          addKillFeedEntry(localPlayer.nickname, localPlayer.team, unit.nickname, unit.team);
+          syncLocalPlayerState(true);
+        } else {
+          unit.mesh.remove(unit.labelSprite);
+          unit.labelSprite = createPilotLabel(unit.nickname, unit.team, unit.health);
+          unit.labelSprite.position.set(0, listType === 'tank' ? 4.4 : 3.8, 0);
+          unit.mesh.add(unit.labelSprite);
+        }
+      }
+
+      function updateProjectilesAndParticles(dt) {
+        // 1. 20mm & Coaxial MG Bullets
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.life -= dt;
+          b.mesh.position.addScaledVector(b.vel, dt);
+
+          let hitDetected = false;
+
+          if (b.isLocal) {
+            // Remote Enemy Players
+            for (const [pid, remote] of remotePlayers.entries()) {
+              if (remote.data.alive === false || remote.data.team === localPlayer.team) continue;
+              if (b.mesh.position.distanceToSquared(remote.mesh.position) < 64) {
+                hitDetected = true;
+                triggerHitMarker();
+                for (let s = 0; s < 5; s++) {
+                  spawnParticle(b.mesh.position, new THREE.Vector3((Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24), 0xffcc44, 0.9, 0.25, 0);
+                }
+                const dmg = remote.data.vehicleType === 'tank' ? 6 : 14;
+                broadcastEvent({ type: 'hit', targetId: pid, damage: dmg });
+                break;
+              }
+            }
+
+            // AI Fighters
+            if (!hitDetected) {
+              for (let a = 0; a < aiDrones.length; a++) {
+                const ai = aiDrones[a];
+                if (!ai.alive) continue;
+                if (b.mesh.position.distanceToSquared(ai.pos) < 64) {
+                  hitDetected = true;
+                  damageAiUnit(ai, 18, 'plane');
+                  break;
+                }
+              }
+            }
+
+            // AI Enemy Tanks (light strafing damage from 20mm cannons)
+            if (!hitDetected) {
+              for (let t = 0; t < aiTanks.length; t++) {
+                const tank = aiTanks[t];
+                if (!tank.alive || tank.team === localPlayer.team) continue;
+                if (b.mesh.position.distanceToSquared(tank.pos) < 55) {
+                  hitDetected = true;
+                  damageAiUnit(tank, 8, 'tank');
+                  break;
+                }
+              }
+            }
+          }
+
+          if (hitDetected || b.life <= 0 || b.mesh.position.y <= getTerrainHeight(b.mesh.position.x, b.mesh.position.z)) {
+            scene.remove(b.mesh);
+            bullets.splice(i, 1);
+          }
+        }
+
+        // 2. Ballistic 120mm Tank Shells
+        for (let i = shells.length - 1; i >= 0; i--) {
+          const s = shells[i];
+          s.life -= dt;
+          s.vel.y -= 18.0 * dt; // Gravity ballistic arc
+          s.mesh.position.addScaledVector(s.vel, dt);
+
+          s.trailTimer += dt;
+          if (s.trailTimer >= 0.025) {
+            s.trailTimer = 0;
+            spawnParticle(s.mesh.position, new THREE.Vector3(0, 0, 0), 0xffe082, 0.65, 0.18, 0);
+          }
+
+          let detonated = false;
+
+          // Check Remote Players
+          for (const [pid, remote] of remotePlayers.entries()) {
+            if (remote.data.alive === false || pid === s.ownerId || remote.data.team === s.team) continue;
+            if (s.mesh.position.distanceToSquared(remote.mesh.position) < 95) {
+              detonated = true;
+              if (s.isLocal) {
+                triggerHitMarker();
+                broadcastEvent({ type: 'hit', targetId: pid, damage: 68 });
+              }
+              break;
+            }
+          }
+
+          // Check AI Tanks
+          if (!detonated) {
+            for (let t = 0; t < aiTanks.length; t++) {
+              const tank = aiTanks[t];
+              if (!tank.alive || tank.id === s.ownerId || tank.team === s.team) continue;
+              if (s.mesh.position.distanceToSquared(tank.pos) < 85) {
+                detonated = true;
+                if (s.isLocal) damageAiUnit(tank, 65, 'tank');
+                break;
+              }
+            }
+          }
+
+          // Check AI Fighters (Direct Air-Burst Shell Hit)
+          if (!detonated) {
+            for (let a = 0; a < aiDrones.length; a++) {
+              const ai = aiDrones[a];
+              if (!ai.alive) continue;
+              if (s.mesh.position.distanceToSquared(ai.pos) < 110) {
+                detonated = true;
+                if (s.isLocal) damageAiUnit(ai, 100, 'plane');
+                break;
+              }
+            }
+          }
+
+          // Check Local Player hit by AI Tank Shell
+          if (!detonated && !s.isLocal && localPlayer.alive && localPlayer.team !== s.team) {
+            if (s.mesh.position.distanceToSquared(localPlayer.pos) < 85) {
+              detonated = true;
+              applyDamageToLocalPlayer(55, s.ownerId, s.ownerName, s.team);
+            }
+          }
+
+          const groundH = getTerrainHeight(s.mesh.position.x, s.mesh.position.z);
+          if (detonated || s.life <= 0 || s.mesh.position.y <= groundH) {
+            spawnExplosion(s.mesh.position, false);
+            scene.remove(s.mesh);
+            shells.splice(i, 1);
+          }
+        }
+
+        // 3. Guided Missiles (A2A & A2G)
+        for (let i = missiles.length - 1; i >= 0; i--) {
+          const m = missiles[i];
+          m.life -= dt;
+
+          if (m.targetObj) {
+            const targetPos = m.targetObj.mesh ? m.targetObj.mesh.position : m.targetObj.pos;
+            const isAlive = m.targetObj.data ? m.targetObj.data.alive !== false : m.targetObj.alive;
+            if (isAlive && targetPos) {
+              const desiredDir = targetPos.clone().sub(m.mesh.position).normalize();
+              const desiredQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), desiredDir);
+              m.quat.slerp(desiredQuat, dt * 4.5);
+              m.mesh.quaternion.copy(m.quat);
+            }
+          }
+
+          const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(m.quat);
+          m.vel.copy(forward.multiplyScalar(390));
+          m.mesh.position.addScaledVector(m.vel, dt);
+
+          m.smokeTimer += dt;
+          if (m.smokeTimer >= 0.02) {
+            m.smokeTimer = 0;
+            spawnParticle(m.mesh.position, new THREE.Vector3(0, 0, 0), 0xffaa44, 0.85, 0.35, 0);
+          }
+
+          let detonated = false;
+          if (m.isLocal) {
+            for (const [pid, remote] of remotePlayers.entries()) {
+              if (remote.data.alive === false || remote.data.team === localPlayer.team) continue;
+              if (m.mesh.position.distanceToSquared(remote.mesh.position) < 160) {
+                detonated = true;
+                spawnExplosion(m.mesh.position, true);
+                triggerHitMarker();
+                broadcastEvent({ type: 'hit', targetId: pid, damage: 75 });
+                break;
+              }
+            }
+
+            if (!detonated) {
+              for (let a = 0; a < aiDrones.length; a++) {
+                const ai = aiDrones[a];
+                if (!ai.alive) continue;
+                if (m.mesh.position.distanceToSquared(ai.pos) < 160) {
+                  detonated = true;
+                  spawnExplosion(m.mesh.position, true);
+                  damageAiUnit(ai, 100, 'plane');
+                  break;
+                }
+              }
+            }
+
+            if (!detonated) {
+              for (let t = 0; t < aiTanks.length; t++) {
+                const tank = aiTanks[t];
+                if (!tank.alive || tank.team === localPlayer.team) continue;
+                if (m.mesh.position.distanceToSquared(tank.pos) < 160) {
+                  detonated = true;
+                  spawnExplosion(m.mesh.position, true);
+                  damageAiUnit(tank, 85, 'tank');
+                  break;
+                }
+              }
+            }
+          }
+
+          const groundH = getTerrainHeight(m.mesh.position.x, m.mesh.position.z);
+          if (detonated || m.life <= 0 || m.mesh.position.y <= groundH) {
+            if (!detonated && m.mesh.position.y <= groundH) spawnExplosion(m.mesh.position, false);
+            scene.remove(m.mesh);
+            missiles.splice(i, 1);
+          }
+        }
+
+        // 4. Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            scene.remove(p.mesh);
+            p.mesh.material.dispose();
+            particles.splice(i, 1);
+            continue;
+          }
+          p.vel.y -= p.gravity * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.scale.addScalar(p.scaleRate * dt);
+          p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        updateAiUnits(dt);
+        updateCaptureZones(dt);
+
+        if (localPlayer.inGame) {
+          if (localPlayer.vehicleType === 'tank') {
+            updateTankPhysics(dt);
+          } else {
+            updateFlightPhysics(dt);
+          }
+          updateCamera(dt);
+          updateRemotePlanesAndTanks(dt);
+          updateProjectilesAndParticles(dt);
+          updateTargetingAndLeadPipper(dt);
+          drawRadar();
+        } else {
+          // Hangar Showcase Orbit around Player's Selected Aircraft or Tank
+          const t = performance.now() * 0.00055;
+          if (localPlayer.vehicleType === 'tank') {
+            playerTankObj.mesh.position.set(0, 120, 0);
+            playerTankObj.mesh.rotation.set(0, t, 0);
+            playerTankObj.turret.rotation.y = Math.sin(t * 1.4) * 0.45;
+            camera.position.set(11, 123.5, 12);
+            camera.lookAt(-2.5, 121.2, 0);
+          } else {
+            playerPlaneObj.mesh.position.set(0, 120, 0);
+            playerPlaneObj.mesh.rotation.set(0.06, t, Math.sin(t) * 0.14);
+            playerPlaneObj.propeller.rotation.z += 28 * dt;
+            camera.position.set(14, 124, 15);
+            camera.lookAt(-3.5, 119.5, 0);
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.onload = () => {
+        animate();
+      };
+    })();
+  </script>
 </body>
 </html>
